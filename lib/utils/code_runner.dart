@@ -108,7 +108,7 @@ Future<RunResult> executeCommandWithInput(
 enum SourceType { filePath, codeString }
 
 ///代码执行器基类
-abstract class Runner {
+abstract class CodeRunner {
   Map<String, RunResult> pool = {};
 
   Future<RunResult> run({
@@ -178,7 +178,7 @@ abstract class Runner {
 }
 
 ///本地执行器，接收可执行文件路径和参数列表（文件路径/源代码字符串），参数列表中可包含宏变量
-class LocalRunner extends Runner {
+class LocalRunner extends CodeRunner {
   final String executable;
   final List<String> argsWhenFilePath;
   final List<String> argsWhenCodeString;
