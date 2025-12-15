@@ -20,7 +20,7 @@ class _HomePageState extends State<HomePage> {
       1 => const BankPage(),
       _ => const Center(child: Text('404')),
     };
-    var borderRadius = 18.0;
+    var borderRadius = 12.0;
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -61,10 +61,9 @@ class _HomePageState extends State<HomePage> {
                       decoration: BoxDecoration(
                         color: Theme.of(context).scaffoldBackgroundColor,
                         borderRadius: .horizontal(
-                          left: Radius.circular(borderRadius),
+                          left: .circular(borderRadius),
                         ),
                       ),
-                      padding: .only(left: borderRadius),
                       child: page,
                     ),
                   ),
