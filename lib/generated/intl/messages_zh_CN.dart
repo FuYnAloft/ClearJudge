@@ -22,7 +22,7 @@ class MessageLookup extends MessageLookupByLibrary {
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
-    "bank": MessageLookupByLibrary.simpleMessage("Bank"),
-    "run": MessageLookupByLibrary.simpleMessage("Run"),
+    "bank": MessageLookupByLibrary.simpleMessage("题库"),
+    "run": MessageLookupByLibrary.simpleMessage("运行"),
   };
 }
