@@ -1,16 +1,7 @@
 # clear_judge
 
+Languages: English | [简体中文](.github/README-zh-cn.md) | [繁体中文](.github/README-zh-tw.md)
+
 A code judger which outputs clear results. An alternative to openjudge.cn
 
-## Getting Started
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
