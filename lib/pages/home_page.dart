@@ -1,34 +1,73 @@
-﻿import 'package:clear_judge/widgets/expandable_card.dart';
+﻿import 'package:clear_judge/pages/bank_page.dart';
+import 'package:clear_judge/pages/run_page.dart';
 import 'package:flutter/material.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  var selectedIndex = 0;
+
+  @override
   Widget build(BuildContext context) {
+    Widget page = switch (selectedIndex) {
+      0 => const RunPage(),
+      1 => const BankPage(),
+      _ => const Center(child: Text('404')),
+    };
+    var borderRadius = 18.0;
     return Scaffold(
-      body: SafeArea(
-        child: ExpandableCard(
-          titleBgColor: Colors.red,
-          childBgColor: Colors.green,
-          title: Row(
-            children: [
-              const Text(
-                '点击展开/收起',
-                style: TextStyle(color: Colors.white, fontSize: 18),
-              ),
-            ],
-          ),
-          child: Center(
-            child: const Padding(
-              padding: EdgeInsets.all(16.0),
-              child: Text(
-                '这里是展开后的内容区域，可以放置更多的信息或者控件。',
-                style: TextStyle(color: Colors.black, fontSize: 16),
-              ),
-            ),
-          ),
-        ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth > 0) {
+            return Row(
+              children: [
+                NavigationRail(
+                  destinations: [
+                    .new(
+                      icon: Icon(Icons.directions_run_outlined),
+                      selectedIcon: Icon(Icons.directions_run),
+                      label: Text('Run'),
+                    ),
+                    .new(
+                      icon: Icon(Icons.library_books_outlined),
+                      selectedIcon: Icon(Icons.library_books),
+                      label: Text('Bank'),
+                    ),
+                  ],
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: (value) {
+                    setState(() {
+                      selectedIndex = value;
+                    });
+                  },
+                  labelType: .all,
+                  useIndicator: true,
+                  groupAlignment: -0.2,
+                ),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: .horizontal(
+                        left: Radius.circular(borderRadius),
+                      ),
+                    ),
+                    padding: .only(left: borderRadius),
+                    child: page,
+                  ),
+                ),
+              ],
+            );
+          } else {
+            // TODO: bottom navigation bar
+            return Text('214');
+          }
+        },
       ),
     );
   }
