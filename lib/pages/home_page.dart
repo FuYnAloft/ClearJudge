@@ -1,4 +1,5 @@
-﻿import 'package:clear_judge/pages/bank_page.dart';
+﻿import 'package:clear_judge/generated/l10n.dart';
+import 'package:clear_judge/pages/bank_page.dart';
 import 'package:clear_judge/pages/run_page.dart';
 import 'package:flutter/material.dart';
 
@@ -24,44 +25,51 @@ class _HomePageState extends State<HomePage> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth > 0) {
-            return Row(
-              children: [
-                NavigationRail(
-                  destinations: [
-                    .new(
-                      icon: Icon(Icons.directions_run_outlined),
-                      selectedIcon: Icon(Icons.directions_run),
-                      label: Text('Run'),
-                    ),
-                    .new(
-                      icon: Icon(Icons.library_books_outlined),
-                      selectedIcon: Icon(Icons.library_books),
-                      label: Text('Bank'),
-                    ),
-                  ],
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: (value) {
-                    setState(() {
-                      selectedIndex = value;
-                    });
-                  },
-                  labelType: .all,
-                  useIndicator: true,
-                  groupAlignment: -0.2,
-                ),
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: .horizontal(
-                        left: Radius.circular(borderRadius),
+            return Container(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: Row(
+                children: [
+                  NavigationRail(
+                    destinations: [
+                      .new(
+                        icon: Icon(Icons.directions_run_outlined),
+                        selectedIcon: Icon(Icons.directions_run),
+                        label: Text(S.of(context).run),
                       ),
-                    ),
-                    padding: .only(left: borderRadius),
-                    child: page,
+                      .new(
+                        icon: Icon(Icons.library_books_outlined),
+                        selectedIcon: Icon(Icons.library_books),
+                        label: Text(S.of(context).bank),
+                      ),
+                    ],
+                    selectedIndex: selectedIndex,
+                    onDestinationSelected: (value) {
+                      setState(() {
+                        selectedIndex = value;
+                      });
+                    },
+                    labelType: .all,
+                    useIndicator: true,
+                    groupAlignment: -0.2,
+                    backgroundColor: Colors.transparent,
+                    indicatorColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryFixedDim,
                   ),
-                ),
-              ],
+                  Expanded(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        borderRadius: .horizontal(
+                          left: Radius.circular(borderRadius),
+                        ),
+                      ),
+                      padding: .only(left: borderRadius),
+                      child: page,
+                    ),
+                  ),
+                ],
+              ),
             );
           } else {
             // TODO: bottom navigation bar
