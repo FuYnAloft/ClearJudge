@@ -1,6 +1,7 @@
 ﻿import 'package:clear_judge/generated/l10n.dart';
 import 'package:clear_judge/pages/bank_page.dart';
 import 'package:clear_judge/pages/run_page.dart';
+import 'package:clear_judge/pages/test1_page.dart';
 import 'package:flutter/material.dart';
 
 class HomePage extends StatefulWidget {
@@ -18,6 +19,7 @@ class _HomePageState extends State<HomePage> {
     Widget page = switch (selectedIndex) {
       0 => const RunPage(),
       1 => const BankPage(),
+      2 => const Test1Page(),
       _ => const Center(child: Text('404')),
     };
     var borderRadius = 12.0;
@@ -40,6 +42,11 @@ class _HomePageState extends State<HomePage> {
                         icon: Icon(Icons.library_books_outlined),
                         selectedIcon: Icon(Icons.library_books),
                         label: Text(S.of(context).bank),
+                      ),
+                      .new(
+                        icon: Icon(Icons.science_outlined),
+                        selectedIcon: Icon(Icons.science),
+                        label: Text('Test1'),
                       ),
                     ],
                     selectedIndex: selectedIndex,
