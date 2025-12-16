@@ -35,8 +35,17 @@ class RunResult {
   final int exitCode;
   final String stdout;
   final String stderr;
+  final Duration? timeUsed;
+  final int? memoryUsedBytes;
 
-  RunResult(this.stat, this.exitCode, this.stdout, this.stderr);
+  RunResult(
+    this.stat,
+    this.exitCode,
+    this.stdout,
+    this.stderr, {
+    this.timeUsed,
+    this.memoryUsedBytes,
+  });
 
   @override
   String toString() {
@@ -116,7 +125,7 @@ abstract class CodeRunner {
     required String source,
     required String input,
     Duration? timeLimit,
-    int? memoryLimit,
+    int? memoryLimitBytes,
     Map<String, String> args = const {},
   });
 
@@ -125,7 +134,7 @@ abstract class CodeRunner {
     required String source,
     required String input,
     Duration? timeLimit,
-    int? memoryLimit,
+    int? memoryLimitBytes,
     Map<String, String> args = const {},
   }) {
     var id = uuid.v4();
@@ -137,7 +146,7 @@ abstract class CodeRunner {
         source: source,
         input: input,
         timeLimit: timeLimit,
-        memoryLimit: memoryLimit,
+        memoryLimitBytes: memoryLimitBytes,
         args: args,
       ).then((result) => pool[id] = result),
     );
@@ -155,7 +164,7 @@ abstract class CodeRunner {
     required String source,
     required String input,
     Duration? timeLimit,
-    int? memoryLimit,
+    int? memoryLimitBytes,
     Map<String, String> args = const {},
     Duration pollInterval = const Duration(milliseconds: 100),
   }) async* {
@@ -164,7 +173,7 @@ abstract class CodeRunner {
       source: source,
       input: input,
       timeLimit: timeLimit,
-      memoryLimit: memoryLimit,
+      memoryLimitBytes: memoryLimitBytes,
       args: args,
     );
 
@@ -230,7 +239,7 @@ class LocalRunner extends CodeRunner {
     required String source,
     required String input,
     Duration? timeLimit,
-    int? memoryLimit,
+    int? memoryLimitBytes,
     Map<String, String> args = const {},
   }) async {
     return await executeCommandWithInput(
@@ -252,7 +261,7 @@ class LocalRunner extends CodeRunner {
 //     required String source,
 //     required String input,
 //     Duration? timeLimit,
-//     int? memoryLimit,
+//     int? memoryLimitBytes,
 //     Map<String, String> args = const {},
 //   }) async {}
 // }
