@@ -23,7 +23,7 @@ class _HomePageState extends State<HomePage> {
       2 => const Test1Page(),
       _ => const Center(child: Text('404')),
     };
-    var borderRadius = 12.0;
+    var borderRadius = 24.0;
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -65,14 +65,14 @@ class _HomePageState extends State<HomePage> {
                     ).colorScheme.primaryFixedDim,
                   ),
                   Expanded(
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).scaffoldBackgroundColor,
-                        borderRadius: .horizontal(
-                          left: .circular(borderRadius),
-                        ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.horizontal(
+                        left: Radius.circular(borderRadius),
                       ),
-                      child: page,
+                      child: Container(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        child: page,
+                      ),
                     ),
                   ),
                 ],

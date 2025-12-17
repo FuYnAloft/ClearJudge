@@ -1,5 +1,4 @@
-﻿// 引入你的 ExpandableCard 组件位置
-import 'package:clear_judge/widgets/expandable_card.dart';
+﻿import 'package:clear_judge/widgets/expandable_card.dart';
 import 'package:flutter/material.dart';
 import 'package:waterfall_flow/waterfall_flow.dart';
 
