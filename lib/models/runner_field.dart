@@ -3,6 +3,7 @@
 class RunnerField {
   final String label;
   final FieldType type;
+  final bool nullable;
   final dynamic defaultValue;
   final String hint;
   final int? min;
@@ -13,6 +14,7 @@ class RunnerField {
   RunnerField({
     required this.label,
     required this.type,
+    this.nullable = false,
     this.defaultValue,
     this.hint = '',
     this.min,
