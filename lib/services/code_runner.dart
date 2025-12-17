@@ -1,9 +1,9 @@
 ﻿import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:clear_judge/models/run_result.dart';
-import 'package:clear_judge/models/run_status.dart';
 import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
 import 'package:uuid/uuid.dart';
 
@@ -172,7 +172,7 @@ class LocalRunner extends CodeRunner {
     Map<String, String> args = const {},
   }) {
     var id = _uuid.v7();
-    pool[id] = RunResult(RunStatus.running, -1, '', '');
+    pool[id] = RunResult(.running, -1, '', '');
 
     unawaited(
       run(
@@ -184,12 +184,8 @@ class LocalRunner extends CodeRunner {
           )
           .then((result) => pool[id] = result)
           .catchError(
-            (error) => pool[id] = RunResult(
-              RunStatus.internalError,
-              -1,
-              '',
-              error.toString(),
-            ),
+            (error) =>
+                pool[id] = RunResult(.internalError, -1, '', error.toString()),
           ),
     );
 
@@ -198,8 +194,7 @@ class LocalRunner extends CodeRunner {
 
   @override
   RunResult fetch(String id) {
-    return pool[id] ??
-        RunResult(RunStatus.internalError, -1, '', 'No such run ID');
+    return pool[id] ?? RunResult(.internalError, -1, '', 'No such run ID');
   }
 
   @override
@@ -234,6 +229,119 @@ class LocalRunner extends CodeRunner {
     await for (var result in watch(id, pollInterval: pollInterval)) {
       yield result;
     }
+  }
+}
+
+class LocalRunnerWithConcurrencyLimit extends LocalRunner {
+  final int concurrencyLimit;
+  int _currentRunning = 0;
+  final Queue<Function> _taskQueue = Queue<Function>();
+
+  LocalRunnerWithConcurrencyLimit({
+    required super.executable,
+    required super.argumentsString,
+    this.concurrencyLimit = 2,
+  }) : assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
+
+  Future<RunResult> _executeWithLimit(
+    String source,
+    String input,
+    Duration? timeLimit,
+    int? memoryLimitBytes,
+    Map<String, String> args, {
+    void Function()? onStart,
+  }) async {
+    // 如果当前运行数达到上限，则加入队列
+    if (_currentRunning >= concurrencyLimit) {
+      final completer = Completer<RunResult>();
+      _taskQueue.add(() async {
+        try {
+          // 重新调用自身尝试执行，透传 onStart
+          final result = await _executeWithLimit(
+            source,
+            input,
+            timeLimit,
+            memoryLimitBytes,
+            args,
+            onStart: onStart,
+          );
+          completer.complete(result);
+        } catch (e, stackTrace) {
+          completer.completeError(e, stackTrace);
+        }
+      });
+      return completer.future;
+    } else {
+      // 有空闲槽位，开始执行
+      _currentRunning++;
+
+      // 关键点：真正开始执行前，回调通知状态变更（Pending -> Running）
+      if (onStart != null) {
+        onStart();
+      }
+
+      try {
+        return await super.run(
+          source: source,
+          input: input,
+          timeLimit: timeLimit,
+          memoryLimitBytes: memoryLimitBytes,
+          args: args,
+        );
+      } finally {
+        // 执行完毕（无论成功失败），释放槽位并触发下一个任务
+        _currentRunning--;
+        if (_taskQueue.isNotEmpty) {
+          final nextTask = _taskQueue.removeFirst();
+          nextTask();
+        }
+      }
+    }
+  }
+
+  @override
+  Future<RunResult> run({
+    required String source,
+    required String input,
+    Duration? timeLimit,
+    int? memoryLimitBytes,
+    Map<String, String> args = const {},
+  }) {
+    return _executeWithLimit(source, input, timeLimit, memoryLimitBytes, args);
+  }
+
+  @override
+  String start({
+    required String source,
+    required String input,
+    Duration? timeLimit,
+    int? memoryLimitBytes,
+    Map<String, String> args = const {},
+  }) {
+    var id = _uuid.v7();
+    // 1. 初始状态设为 Pending (排队中)
+    pool[id] = RunResult(.pending, -1, '', '');
+
+    unawaited(
+      _executeWithLimit(
+            source,
+            input,
+            timeLimit,
+            memoryLimitBytes,
+            args,
+            onStart: () {
+              // 2. 获得执行槽位后，状态更新为 Running
+              pool[id] = RunResult(.running, -1, '', '');
+            },
+          )
+          .then((result) => pool[id] = result)
+          .catchError(
+            (error) =>
+                pool[id] = RunResult(.internalError, -1, '', error.toString()),
+          ),
+    );
+
+    return id;
   }
 }
 
