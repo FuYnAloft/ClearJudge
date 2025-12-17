@@ -1,1 +1,1 @@
-﻿enum RunnerLocation { local, remote }
+﻿enum RunnerLocation { local, remote, function }

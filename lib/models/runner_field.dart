@@ -9,7 +9,6 @@ class RunnerField {
   final int? max;
   final int? step;
   final List<String>? options;
-  final dynamic data;
 
   RunnerField({
     required this.label,
@@ -20,8 +19,5 @@ class RunnerField {
     this.max,
     this.step,
     this.options,
-    this.data,
   });
-
-  bool get hasData => data != null;
 }

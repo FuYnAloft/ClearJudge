@@ -1,5 +1,6 @@
 ﻿enum RunStatus {
   pending,
+  compiling,
   running,
   success,
   failed,
