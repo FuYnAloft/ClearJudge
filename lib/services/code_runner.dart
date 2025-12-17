@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:clear_judge/models/run_result.dart';
 import 'package:clear_judge/models/run_status.dart';
-import 'package:clear_judge/models/source_type.dart';
 import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
 import 'package:uuid/uuid.dart';
 
@@ -76,10 +75,7 @@ Future<RunResult> executeCommandWithInput(
 
 ///代码执行器基类
 abstract class CodeRunner {
-  Map<String, RunResult> pool = {};
-
   Future<RunResult> run({
-    required SourceType sourceType,
     required String source,
     required String input,
     Duration? timeLimit,
@@ -88,94 +84,46 @@ abstract class CodeRunner {
   });
 
   String start({
-    required SourceType sourceType,
     required String source,
     required String input,
     Duration? timeLimit,
     int? memoryLimitBytes,
     Map<String, String> args = const {},
-  }) {
-    var id = uuid.v7();
-    pool[id] = RunResult(RunStatus.running, -1, '', '');
+  });
 
-    unawaited(
-      run(
-        sourceType: sourceType,
-        source: source,
-        input: input,
-        timeLimit: timeLimit,
-        memoryLimitBytes: memoryLimitBytes,
-        args: args,
-      ).then((result) => pool[id] = result),
-    );
-
-    return id;
-  }
-
-  RunResult fetch(String id) {
-    return pool[id] ??
-        RunResult(RunStatus.internalError, -1, '', 'No such run ID');
-  }
+  RunResult fetch(String id);
 
   Stream<RunResult> watch(
     String id, {
     Duration pollInterval = const Duration(milliseconds: 100),
-  }) async* {
-    RunResult? result;
-    do {
-      result = fetch(id);
-      yield result;
-      await Future.delayed(pollInterval);
-    } while (!result.stat.isFinished);
-  }
+  });
 
   Stream<RunResult> startAndWatch({
-    required SourceType sourceType,
     required String source,
     required String input,
     Duration? timeLimit,
     int? memoryLimitBytes,
     Map<String, String> args = const {},
     Duration pollInterval = const Duration(milliseconds: 100),
-  }) async* {
-    var id = start(
-      sourceType: sourceType,
-      source: source,
-      input: input,
-      timeLimit: timeLimit,
-      memoryLimitBytes: memoryLimitBytes,
-      args: args,
-    );
-    await for (var result in watch(id, pollInterval: pollInterval)) {
-      yield result;
-    }
-  }
+  });
 }
 
-///本地执行器，接收可执行文件路径和参数列表（文件路径/源代码字符串），参数列表中可包含宏变量
+///本地执行器，接收可执行文件路径和参数列表（文件路径），参数列表中可包含宏变量
 class LocalRunner extends CodeRunner {
   final String executable;
-  final List<String> argsWhenFilePath;
-  final List<String> argsWhenCodeString;
+  final List<String> arguments;
 
-  LocalRunner({
-    required this.executable,
-    required this.argsWhenFilePath,
-    required this.argsWhenCodeString,
-  });
+  LocalRunner({required this.executable, required this.arguments});
 
   LocalRunner.fromArgsString({
     required this.executable,
-    required String argsStringWhenFilePath,
-    required String argsStringWhenCodeString,
-  }) : argsWhenFilePath = cmdsplit.split(argsStringWhenFilePath),
-       argsWhenCodeString = cmdsplit.split(argsStringWhenCodeString);
+    required String argumentsString,
+  }) : arguments = cmdsplit.split(argumentsString);
 
-  List<String> macroReplacement(
-    List<String> args,
-    SourceType sourceType,
-    String source,
-  ) {
+  // 任务池与控制逻辑移到这里
+  Map<String, RunResult> pool = {};
+
+  List<String> macroReplacement(List<String> args, String source) {
     var randomIds = List.generate(10, (_) => uuid.v7());
     return args.map((arg) {
       switch (arg) {
@@ -195,21 +143,83 @@ class LocalRunner extends CodeRunner {
 
   @override
   Future<RunResult> run({
-    required SourceType sourceType,
-    required String source,
+    required String source, // 只接受文件路径字符串
     required String input,
     Duration? timeLimit,
     int? memoryLimitBytes,
     Map<String, String> args = const {},
   }) async {
+    // 现在直接把 source 当作文件路径使用（不再区分 SourceType）
     return await executeCommandWithInput(
       executable,
-      sourceType == SourceType.filePath
-          ? macroReplacement(argsWhenFilePath, sourceType, source)
-          : macroReplacement(argsWhenCodeString, sourceType, source),
+      macroReplacement(arguments, source),
       input,
       timeout: timeLimit,
     );
+  }
+
+  @override
+  String start({
+    required String source,
+    required String input,
+    Duration? timeLimit,
+    int? memoryLimitBytes,
+    Map<String, String> args = const {},
+  }) {
+    var id = uuid.v7();
+    pool[id] = RunResult(RunStatus.running, -1, '', '');
+
+    unawaited(
+      run(
+        source: source,
+        input: input,
+        timeLimit: timeLimit,
+        memoryLimitBytes: memoryLimitBytes,
+        args: args,
+      ).then((result) => pool[id] = result),
+    );
+
+    return id;
+  }
+
+  @override
+  RunResult fetch(String id) {
+    return pool[id] ??
+        RunResult(RunStatus.internalError, -1, '', 'No such run ID');
+  }
+
+  @override
+  Stream<RunResult> watch(
+    String id, {
+    Duration pollInterval = const Duration(milliseconds: 100),
+  }) async* {
+    RunResult? result;
+    do {
+      result = fetch(id);
+      yield result;
+      await Future.delayed(pollInterval);
+    } while (!result.stat.isFinished);
+  }
+
+  @override
+  Stream<RunResult> startAndWatch({
+    required String source,
+    required String input,
+    Duration? timeLimit,
+    int? memoryLimitBytes,
+    Map<String, String> args = const {},
+    Duration pollInterval = const Duration(milliseconds: 100),
+  }) async* {
+    var id = start(
+      source: source,
+      input: input,
+      timeLimit: timeLimit,
+      memoryLimitBytes: memoryLimitBytes,
+      args: args,
+    );
+    await for (var result in watch(id, pollInterval: pollInterval)) {
+      yield result;
+    }
   }
 }
 

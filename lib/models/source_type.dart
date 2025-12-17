@@ -1,1 +1,0 @@
-﻿enum SourceType { filePath, codeString }
