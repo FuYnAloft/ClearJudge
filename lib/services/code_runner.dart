@@ -2,56 +2,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:clear_judge/models/run_result.dart';
+import 'package:clear_judge/models/run_status.dart';
+import 'package:clear_judge/models/source_type.dart';
 import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
 import 'package:uuid/uuid.dart';
 
 var uuid = const Uuid();
-
-enum RunStatus {
-  pending,
-  running,
-  success,
-  failed,
-  timeout,
-  internalError,
-  connectionError,
-  remoteError,
-  error,
-  unknown;
-
-  bool get isFinished =>
-      this == .success ||
-      this == .failed ||
-      this == .timeout ||
-      this == .internalError ||
-      this == .connectionError ||
-      this == .remoteError ||
-      this == .error ||
-      this == .unknown;
-}
-
-class RunResult {
-  final RunStatus stat;
-  final int exitCode;
-  final String stdout;
-  final String stderr;
-  final Duration? timeUsed;
-  final int? memoryUsedBytes;
-
-  RunResult(
-    this.stat,
-    this.exitCode,
-    this.stdout,
-    this.stderr, {
-    this.timeUsed,
-    this.memoryUsedBytes,
-  });
-
-  @override
-  String toString() {
-    return 'RunResult(stat: $stat, exitCode: $exitCode, stdout: $stdout, stderr: $stderr, timeUsed: $timeUsed, memoryUsedBytes: $memoryUsedBytes)';
-  }
-}
 
 /// 运行外部命令，并设置超时。
 Future<RunResult> executeCommandWithInput(
@@ -116,8 +73,6 @@ Future<RunResult> executeCommandWithInput(
     return RunResult(.timeout, 137, '', 'timeout', timeUsed: timeout);
   }
 }
-
-enum SourceType { filePath, codeString }
 
 ///代码执行器基类
 abstract class CodeRunner {
