@@ -49,7 +49,7 @@ class RunResult {
 
   @override
   String toString() {
-    return 'RunResult(stat: $stat, exitCode: $exitCode, stdout: $stdout, stderr: $stderr)';
+    return 'RunResult(stat: $stat, exitCode: $exitCode, stdout: $stdout, stderr: $stderr, timeUsed: $timeUsed, memoryUsedBytes: $memoryUsedBytes)';
   }
 }
 
@@ -86,6 +86,8 @@ Future<RunResult> executeCommandWithInput(
   ]);
 
   try {
+    // 记录开始时间
+    final startTime = DateTime.now();
     // 使用 timeout() 设置超时限制
     final List<dynamic> results = await allFutures.timeout(
       timeout ?? const Duration(minutes: 5),
@@ -107,10 +109,11 @@ Future<RunResult> executeCommandWithInput(
       exitCode,
       stdout,
       stderr,
+      timeUsed: DateTime.now().difference(startTime),
     );
   } on TimeoutException {
     // 重新抛出超时异常，让调用者捕获
-    return RunResult(.timeout, 137, '', 'timeout');
+    return RunResult(.timeout, 137, '', 'timeout', timeUsed: timeout);
   }
 }
 
@@ -137,7 +140,7 @@ abstract class CodeRunner {
     int? memoryLimitBytes,
     Map<String, String> args = const {},
   }) {
-    var id = uuid.v4();
+    var id = uuid.v7();
     pool[id] = RunResult(RunStatus.running, -1, '', '');
 
     unawaited(
@@ -159,6 +162,18 @@ abstract class CodeRunner {
         RunResult(RunStatus.internalError, -1, '', 'No such run ID');
   }
 
+  Stream<RunResult> watch(
+    String id, {
+    Duration pollInterval = const Duration(milliseconds: 100),
+  }) async* {
+    RunResult? result;
+    do {
+      result = fetch(id);
+      yield result;
+      await Future.delayed(pollInterval);
+    } while (!result.stat.isFinished);
+  }
+
   Stream<RunResult> startAndWatch({
     required SourceType sourceType,
     required String source,
@@ -176,13 +191,9 @@ abstract class CodeRunner {
       memoryLimitBytes: memoryLimitBytes,
       args: args,
     );
-
-    RunResult? result;
-    do {
-      result = fetch(id);
+    await for (var result in watch(id, pollInterval: pollInterval)) {
       yield result;
-      await Future.delayed(pollInterval);
-    } while (!result.stat.isFinished);
+    }
   }
 }
 
@@ -205,18 +216,12 @@ class LocalRunner extends CodeRunner {
   }) : argsWhenFilePath = cmdsplit.split(argsStringWhenFilePath),
        argsWhenCodeString = cmdsplit.split(argsStringWhenCodeString);
 
-  LocalRunner.python({
-    this.executable = 'python',
-    this.argsWhenFilePath = const [r'$Source$'],
-    this.argsWhenCodeString = const ['-c', r'$Source$'],
-  });
-
   List<String> macroReplacement(
     List<String> args,
     SourceType sourceType,
     String source,
   ) {
-    var randomIds = List.generate(10, (_) => uuid.v4());
+    var randomIds = List.generate(10, (_) => uuid.v7());
     return args.map((arg) {
       switch (arg) {
         case r'$Source$':
