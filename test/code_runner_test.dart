@@ -7,11 +7,6 @@ void main() async {
     argsStringWhenFilePath: r'$Source$',
     argsStringWhenCodeString: r'-c $Source$',
   );
-  // var id = myRunner.start(
-  //   sourceType: .filePath,
-  //   source: './dev/example_python_script.py',
-  //   input: 'hello',
-  // );
 
   await for (var result in myRunner.startAndWatch(
     sourceType: .filePath,

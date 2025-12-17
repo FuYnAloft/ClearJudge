@@ -1,8 +1,9 @@
 ﻿import 'package:clear_judge/generated/l10n.dart';
-import 'package:clear_judge/pages/bank_page.dart';
-import 'package:clear_judge/pages/run_page.dart';
-import 'package:clear_judge/pages/test1_page.dart';
 import 'package:flutter/material.dart';
+
+import 'bank_page.dart';
+import 'run_page.dart';
+import 'test1_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -34,8 +35,8 @@ class _HomePageState extends State<HomePage> {
                   NavigationRail(
                     destinations: [
                       .new(
-                        icon: Icon(Icons.directions_run_outlined),
-                        selectedIcon: Icon(Icons.directions_run),
+                        icon: Icon(Icons.play_arrow_outlined),
+                        selectedIcon: Icon(Icons.play_arrow_rounded),
                         label: Text(S.of(context).run),
                       ),
                       .new(

@@ -31,13 +31,6 @@ class WaterfallDemoPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      // appBar: AppBar(
-      //   title: const Text("Expandable Waterfall"),
-      //   backgroundColor: Colors.transparent,
-      //   surfaceTintColor: Theme.of(context).colorScheme.primaryContainer,
-      //   shadowColor: Theme.of(context).colorScheme.primaryContainer,
-      //   scrolledUnderElevation: 0.2,
-      // ),
       body: WaterfallFlow.builder(
         padding: EdgeInsets.fromLTRB(
           12.0,
@@ -61,10 +54,10 @@ class WaterfallDemoPage extends StatelessWidget {
 
           return ExpandableCard(
             isBreathing: true,
-            titleBgColor: Colors.white,
+            titleBgColor: Colors.black,
             childBgColor: .alphaBlend(
               color.withValues(alpha: 0.1),
-              Colors.white,
+              Colors.black,
             ),
             borderRadius: 18.0,
             hasTitlePadding: false,
