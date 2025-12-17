@@ -5,6 +5,7 @@
   success,
   failed,
   timeout,
+  canceled,
   internalError,
   connectionError,
   remoteError,
@@ -19,5 +20,6 @@
       this == .connectionError ||
       this == .remoteError ||
       this == .error ||
-      this == .unknown;
+      this == .unknown ||
+      this == .canceled;
 }

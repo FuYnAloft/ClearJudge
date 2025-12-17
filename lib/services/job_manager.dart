@@ -117,7 +117,7 @@ class JobManager {
           // 如果任务在启动瞬间(进入run方法但还没返回Process时)已经被取消
           // 此时 pool 里的状态应该已经被 set 成了 canceled (这里用 internalError 模拟)
           // 那么我们需要直接杀死这个刚诞生的进程
-          if (_pool[id]?.stat == .internalError &&
+          if (_pool[id]?.stat == .canceled &&
               _pool[id]?.stderr == 'Canceled (Queue)') {
             proc.kill(ProcessSignal.sigkill);
           } else {
@@ -147,7 +147,7 @@ class JobManager {
 
     if (_queue.length < lenBefore) {
       // 说明成功从队列移除
-      _updateStatus(id, RunResult(.internalError, -1, '', 'Canceled (Queue)'));
+      _updateStatus(id, RunResult(.canceled, -1, '', 'Canceled (Queue)'));
       return;
     }
 
@@ -155,10 +155,7 @@ class JobManager {
     if (_activeProcesses.containsKey(id)) {
       _activeProcesses[id]?.kill(ProcessSignal.sigkill);
       _activeProcesses.remove(id);
-      _updateStatus(
-        id,
-        RunResult(.internalError, -1, '', 'Canceled (Running)'),
-      );
+      _updateStatus(id, RunResult(.canceled, -1, '', 'Canceled (Running)'));
     }
 
     // 情况 C: 任务已经结束或 ID 不存在 -> 无需操作
