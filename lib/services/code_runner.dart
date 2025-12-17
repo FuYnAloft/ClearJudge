@@ -7,7 +7,7 @@ import 'package:clear_judge/models/run_status.dart';
 import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
 import 'package:uuid/uuid.dart';
 
-var uuid = const Uuid();
+const _uuid = Uuid();
 
 /// 运行外部命令，并设置超时。
 Future<RunResult> executeCommandWithInput(
@@ -48,10 +48,10 @@ Future<RunResult> executeCommandWithInput(
     final List<dynamic> results = await allFutures.timeout(
       timeout ?? const Duration(minutes: 5),
       onTimeout: () {
-        // 超时时，尝试杀死进程，并抛出异常
-        process.kill();
+        // 超时时，尝试杀死进程（使用 SIGKILL），并抛出异常
+        process.kill(ProcessSignal.sigkill);
         throw TimeoutException(
-          'Command execution timed out after ${timeout?.inSeconds} seconds.',
+          'Command execution timed out after ${(timeout ?? const Duration(minutes: 5)).inSeconds} seconds.',
         );
       },
     );
@@ -108,37 +108,39 @@ abstract class CodeRunner {
   });
 }
 
-///本地执行器，接收可执行文件路径和参数列表（文件路径），参数列表中可包含宏变量
+///本地执行器，接收可执行文件路径和参数字符串（整个参数以字符串形式保存）
+// 参数字符串中暂不进行任何宏替换，最终执行时按空白拆分为参数列表
 class LocalRunner extends CodeRunner {
   final String executable;
-  final List<String> arguments;
+  final String argumentsString;
 
-  LocalRunner({required this.executable, required this.arguments});
-
-  LocalRunner.fromArgsString({
-    required this.executable,
-    required String argumentsString,
-  }) : arguments = cmdsplit.split(argumentsString);
+  LocalRunner({required this.executable, required this.argumentsString});
 
   // 任务池与控制逻辑移到这里
   Map<String, RunResult> pool = {};
 
-  List<String> macroReplacement(List<String> args, String source) {
-    var randomIds = List.generate(10, (_) => uuid.v7());
-    return args.map((arg) {
-      switch (arg) {
-        case r'$Source$':
-          return source;
-        default:
-          if (arg.startsWith(r'$RandomId')) {
-            var index = int.tryParse(arg.substring(10));
-            if (index != null && index >= 0 && index < randomIds.length) {
-              return randomIds[index];
-            }
-          }
-          return arg;
+  // 暂不实现宏替换，直接返回原始参数字符串
+  String macroReplacement(String args, String source) {
+    final Map<String, String> randomCache = {};
+
+    final RegExp macroRegExp = RegExp(r'\$(Source|Random[1-9]?)\$');
+
+    return args.replaceAllMapped(macroRegExp, (Match match) {
+      // 获取匹配到的完整宏字符串，例如 "$Source$" 或 "$Random1$"
+      final String macro = match.group(0)!;
+
+      // 1. 处理 $Source$
+      if (macro == r'$Source$') {
+        return source;
       }
-    }).toList();
+
+      // 2. 处理 $Random$ 系列
+      if (!randomCache.containsKey(macro)) {
+        randomCache[macro] = _uuid.v4();
+      }
+
+      return randomCache[macro]!;
+    });
   }
 
   @override
@@ -149,10 +151,13 @@ class LocalRunner extends CodeRunner {
     int? memoryLimitBytes,
     Map<String, String> args = const {},
   }) async {
-    // 现在直接把 source 当作文件路径使用（不再区分 SourceType）
+    // 在最终执行时将参数字符串按空白拆分为列表
+    final replaced = macroReplacement(argumentsString, source);
+    final argList = cmdsplit.split(replaced);
+
     return await executeCommandWithInput(
       executable,
-      macroReplacement(arguments, source),
+      argList,
       input,
       timeout: timeLimit,
     );
@@ -166,17 +171,26 @@ class LocalRunner extends CodeRunner {
     int? memoryLimitBytes,
     Map<String, String> args = const {},
   }) {
-    var id = uuid.v7();
+    var id = _uuid.v7();
     pool[id] = RunResult(RunStatus.running, -1, '', '');
 
     unawaited(
       run(
-        source: source,
-        input: input,
-        timeLimit: timeLimit,
-        memoryLimitBytes: memoryLimitBytes,
-        args: args,
-      ).then((result) => pool[id] = result),
+            source: source,
+            input: input,
+            timeLimit: timeLimit,
+            memoryLimitBytes: memoryLimitBytes,
+            args: args,
+          )
+          .then((result) => pool[id] = result)
+          .catchError(
+            (error) => pool[id] = RunResult(
+              RunStatus.internalError,
+              -1,
+              '',
+              error.toString(),
+            ),
+          ),
     );
 
     return id;
