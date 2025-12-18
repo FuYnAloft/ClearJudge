@@ -1,9 +1,8 @@
-﻿import 'package:clear_judge/generated/l10n.dart';
-import 'package:flutter/material.dart';
-
+﻿import 'package:flutter/material.dart';
 import 'bank_page.dart';
 import 'run_page.dart';
 import 'test1_page.dart';
+import '../navigation/nav_config.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -27,29 +26,22 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth > 0) {
+          if (constraints.maxWidth > 600) {
             return Container(
               color: Theme.of(context).colorScheme.primaryContainer,
               child: Row(
                 children: [
                   NavigationRail(
-                    destinations: [
-                      .new(
-                        icon: Icon(Icons.play_arrow_outlined),
-                        selectedIcon: Icon(Icons.play_arrow_rounded),
-                        label: Text(S.of(context).run),
-                      ),
-                      .new(
-                        icon: Icon(Icons.library_books_outlined),
-                        selectedIcon: Icon(Icons.library_books),
-                        label: Text(S.of(context).bank),
-                      ),
-                      .new(
-                        icon: Icon(Icons.science_outlined),
-                        selectedIcon: Icon(Icons.science),
-                        label: Text('Test1'),
-                      ),
-                    ],
+                    // 使用统一配置生成 destinations（支持本地化）
+                    destinations: navEntries
+                        .map(
+                          (e) => NavigationRailDestination(
+                            icon: Icon(e.icon),
+                            selectedIcon: Icon(e.activeIcon),
+                            label: Text(e.label(context)),
+                          ),
+                        )
+                        .toList(),
                     selectedIndex: selectedIndex,
                     onDestinationSelected: (value) {
                       setState(() {
@@ -79,8 +71,38 @@ class _HomePageState extends State<HomePage> {
               ),
             );
           } else {
-            // TODO: bottom navigation bar
-            return Text('214');
+            // bottom navigation bar for small screens
+            return Column(
+              children: [
+                Expanded(child: page),
+                SafeArea(
+                  top: false,
+                  child: BottomNavigationBar(
+                    currentIndex: selectedIndex,
+                    onTap: (value) {
+                      setState(() {
+                        selectedIndex = value;
+                      });
+                    },
+                    type: BottomNavigationBarType.fixed,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
+                    elevation: 0,
+                    // 使用统一配置生成 BottomNavigationBar items
+                    items: navEntries
+                        .map(
+                          (e) => BottomNavigationBarItem(
+                            icon: Icon(e.icon),
+                            activeIcon: Icon(e.activeIcon),
+                            label: e.label(context),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+              ],
+            );
           }
         },
       ),
