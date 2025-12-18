@@ -1,7 +1,7 @@
 ﻿import './filled_runner_field.dart';
 import './runner_location.dart';
 
-class RunnerSetting {
+class RunnerConfig {
   final String name;
 
   /// [local] or [remote]
@@ -22,7 +22,7 @@ class RunnerSetting {
   /// filled runner fields, used to configure the runner in the runner panel
   final List<FilledRunnerField> fields;
 
-  RunnerSetting({
+  RunnerConfig({
     this.name = 'default',
     required this.location,
     required this.base,
