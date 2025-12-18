@@ -1,13 +1,3 @@
-// 强制请求 NVIDIA 独显
-extern "C" {
-  _declspec(dllexport) unsigned long NvOptimusEnablement = 0x00000001;
-}
-
-// 强制请求 AMD 独显
-extern "C" {
-  _declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
-}
-
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
