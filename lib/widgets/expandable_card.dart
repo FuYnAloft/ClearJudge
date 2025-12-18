@@ -35,7 +35,8 @@ class _ExpandableCardState extends State<ExpandableCard>
   late AnimationController _expandController;
   late Animation<double> _expandAnimation;
 
-  late AnimationController _breathingController;
+  // 改为可空，按需创建/释放，避免长期持有导致无谓的重绘/CPU 占用
+  AnimationController? _breathingController;
 
   bool _isExpanded = false;
 
@@ -44,8 +45,8 @@ class _ExpandableCardState extends State<ExpandableCard>
 
   @override
   void initState() {
-    // 1. 初始化展开动画控制器和动画
     super.initState();
+    // 1. 初始化展开动画控制器和动画
     _expandController = AnimationController(
       duration: widget.expandAnimationDuration,
       vsync: this,
@@ -55,32 +56,32 @@ class _ExpandableCardState extends State<ExpandableCard>
       curve: Curves.easeOut,
     );
 
-    // 2. 初始化呼吸动画控制器（如果启用）
-    _breathingController = AnimationController(
-      duration: const Duration(milliseconds: 2000), // 呼吸周期
-      vsync: this,
-    );
-
-    // 如果初始状态就需要呼吸，启动循环动画
+    // 2. 仅在需要呼吸效果时初始化呼吸控制器（按需）
     if (widget.isBreathing) {
-      _breathingController.repeat(reverse: true);
+      _breathingController = AnimationController(
+        duration: const Duration(milliseconds: 2000),
+        vsync: this,
+      )..repeat(reverse: true);
     }
   }
 
-  // [新增] 监听 widget 更新，控制呼吸动画的 启/停
   @override
   void didUpdateWidget(ExpandableCard oldWidget) {
     super.didUpdateWidget(oldWidget);
+
+    // 处理呼吸控制器的动态创建与释放，避免一直存在的监听器
     if (widget.isBreathing != oldWidget.isBreathing) {
       if (widget.isBreathing) {
-        _breathingController.repeat(reverse: true);
+        // 从无到有：创建并启动
+        _breathingController ??= AnimationController(
+          duration: const Duration(milliseconds: 2000),
+          vsync: this,
+        )..repeat(reverse: true);
       } else {
-        _breathingController.stop();
-        // 停止时重置为0，保证不呼吸时没有灰色叠加
-        _breathingController.animateTo(
-          0.0,
-          duration: const Duration(milliseconds: 200),
-        );
+        // 从有到无：停止并释放
+        _breathingController?.stop();
+        _breathingController?.dispose();
+        _breathingController = null;
       }
     }
   }
@@ -88,7 +89,7 @@ class _ExpandableCardState extends State<ExpandableCard>
   @override
   void dispose() {
     _expandController.dispose();
-    _breathingController.dispose();
+    _breathingController?.dispose();
     super.dispose();
   }
 
@@ -100,8 +101,9 @@ class _ExpandableCardState extends State<ExpandableCard>
       } else {
         _expandController.reverse();
       }
-      super.updateKeepAlive();
     });
+    // updateKeepAlive 可能会触发状态变更，实现上在 setState 之后调用比较稳妥
+    super.updateKeepAlive();
   }
 
   @override
@@ -132,65 +134,63 @@ class _ExpandableCardState extends State<ExpandableCard>
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // --- 标题区域 ---
-            // 使用 TweenAnimationBuilder 来平滑过渡 titleBgColor
-            // 因为 Material 没有直接的 Animated 版本，这是最灵活的方法。
-            TweenAnimationBuilder<Color?>(
-              tween: ColorTween(
-                begin: widget.titleBgColor,
-                end: widget.titleBgColor,
-              ),
-              duration: widget.colorAnimationDuration,
-              curve: Curves.easeInOut,
-              builder: (context, color, child) {
-                // [新增] 第二层：AnimatedBuilder
-                // 嵌套在 TweenBuilder 内部，负责在 titleBgColor 之上叠加呼吸效果
-                return AnimatedBuilder(
-                  animation: _breathingController,
-                  builder: (context, _) {
-                    final double curvedValue = Curves.easeInOutSine.transform(
-                      _breathingController.value,
-                    );
-
-                    Color effectiveColor = widget.titleBgColor;
-
-                    // [新增] 核心呼吸逻辑
-                    // 仅当开启呼吸时，计算叠加色
-                    if (widget.isBreathing) {
-                      // 这里使用了 Colors.white (或者用浅灰 Colors.grey[200])
-                      // 随着动画值 0.0 -> 1.0，透明度从 0 -> 0.4 变化
-                      // 这样就在原色上“盖”了一层淡淡的白雾/灰雾，产生呼吸感
-                      final overlayColor = Colors.grey.withValues(
-                        alpha: 0.35 * curvedValue,
-                      );
-
-                      // alphaBlend 将 overlayColor 盖在 effectiveColor 上
-                      effectiveColor = Color.alphaBlend(
-                        overlayColor,
-                        effectiveColor,
-                      );
-                    }
-
-                    return Material(
-                      color: effectiveColor, // 使用计算后的最终颜色
-                      borderRadius: borderRadius,
-                      clipBehavior: Clip.antiAlias,
-                      child: child, // child 是 InkWell
-                    );
-                  },
-                  child: child,
-                );
-              },
-              child: InkWell(
+            // 优化：当不需要呼吸效果时，使用 AnimatedContainer 做颜色过渡；
+            // 当需要呼吸效果时，使用单个 AnimatedBuilder 做叠加颜色计算（减少嵌套重绘）。
+            (() {
+              final InkWell ink = InkWell(
                 onTap: _toggleExpansion,
                 borderRadius: borderRadius,
                 child: Padding(
                   padding: widget.hasTitlePadding
-                      ? .all(widget.borderRadius + 6.0)
-                      : .zero,
+                      ? EdgeInsets.all(widget.borderRadius + 6.0)
+                      : EdgeInsets.zero,
                   child: widget.title,
                 ),
-              ),
-            ),
+              );
+
+              if (_breathingController != null) {
+                // 有呼吸效果：使用 AnimatedBuilder（只监听呼吸控制器）
+                return AnimatedBuilder(
+                  animation: _breathingController!,
+                  builder: (context, _) {
+                    final double curvedValue = Curves.easeInOutSine.transform(
+                      _breathingController!.value,
+                    );
+
+                    // 叠加的覆盖色，透明度随动画变化（0 -> 0.35）
+                    final overlayColor = Colors.grey.withValues(
+                      alpha: 0.35 * curvedValue,
+                    );
+
+                    // 将覆盖色盖在 base color 上
+                    final effectiveColor = Color.alphaBlend(
+                      overlayColor,
+                      widget.titleBgColor,
+                    );
+
+                    return Material(
+                      color: effectiveColor,
+                      borderRadius: borderRadius,
+                      clipBehavior: Clip.antiAlias,
+                      child: ink,
+                    );
+                  },
+                );
+              } else {
+                // 无呼吸效果：只需平滑过渡标题背景色（AnimatedContainer）
+                return AnimatedContainer(
+                  duration: widget.colorAnimationDuration,
+                  curve: Curves.easeInOut,
+                  color: widget.titleBgColor,
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: borderRadius,
+                    clipBehavior: Clip.antiAlias,
+                    child: ink,
+                  ),
+                );
+              }
+            }()),
 
             // --- 内容区域 ---
             SizeTransition(
@@ -198,13 +198,13 @@ class _ExpandableCardState extends State<ExpandableCard>
               axisAlignment: -1.0,
               child: Padding(
                 padding: widget.hasChildPadding
-                    ? .fromLTRB(
+                    ? EdgeInsets.fromLTRB(
                         widget.borderRadius,
                         widget.borderRadius / 2.0,
                         widget.borderRadius,
                         widget.borderRadius,
                       )
-                    : .zero,
+                    : EdgeInsets.zero,
                 child: widget.child,
               ),
             ),
