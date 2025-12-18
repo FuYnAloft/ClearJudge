@@ -2,16 +2,14 @@
 
 class TestCase {
   final Uint8List input;
-  final Uint8List output;
-  final int index;
+  final Uint8List expect;
   final String id;
   final String label;
 
   TestCase({
     required this.input,
-    required this.output,
-    this.index = -1,
+    required this.expect,
     this.id = '',
     String? label,
-  }) : label = label ?? (index >= 0 ? 'Test Case #$index' : 'Test Case');
+  }) : label = label ?? 'Test Case $id';
 }
