@@ -2,6 +2,8 @@
 import './runner_location.dart';
 
 class RunnerSetting {
+  final String name;
+
   /// [local] or [remote]
   final RunnerLocation location;
 
@@ -12,20 +14,21 @@ class RunnerSetting {
   final List<String> arguments;
 
   /// time limit for code execution
-  final Duration timeLimit;
+  final Duration? timeLimit;
 
   /// memory limit for code execution in bytes
-  final int memoryLimitBytes;
+  final int? memoryLimitBytes;
 
   /// filled runner fields, used to configure the runner in the runner panel
   final List<FilledRunnerField> fields;
 
   RunnerSetting({
+    this.name = 'default',
     required this.location,
     required this.base,
     this.arguments = const [],
-    required this.timeLimit,
-    required this.memoryLimitBytes,
+    this.timeLimit,
+    this.memoryLimitBytes,
     this.fields = const [],
   });
 }
