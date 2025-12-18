@@ -33,6 +33,7 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   NavigationRail(
                     // 使用统一配置生成 destinations（支持本地化）
+                    selectedIndex: selectedIndex,
                     destinations: navEntries
                         .map(
                           (e) => NavigationRailDestination(
@@ -42,7 +43,6 @@ class _HomePageState extends State<HomePage> {
                           ),
                         )
                         .toList(),
-                    selectedIndex: selectedIndex,
                     onDestinationSelected: (value) {
                       setState(() {
                         selectedIndex = value;
@@ -77,28 +77,35 @@ class _HomePageState extends State<HomePage> {
                 Expanded(child: page),
                 SafeArea(
                   top: false,
-                  child: BottomNavigationBar(
-                    currentIndex: selectedIndex,
-                    onTap: (value) {
-                      setState(() {
-                        selectedIndex = value;
-                      });
-                    },
-                    type: BottomNavigationBarType.fixed,
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer,
-                    elevation: 0,
-                    // 使用统一配置生成 BottomNavigationBar items
-                    items: navEntries
-                        .map(
-                          (e) => BottomNavigationBarItem(
-                            icon: Icon(e.icon),
-                            activeIcon: Icon(e.activeIcon),
-                            label: e.label(context),
-                          ),
-                        )
-                        .toList(),
+                  child: SizedBox(
+                    height: 96,
+                    child: NavigationBar(
+                      selectedIndex: selectedIndex,
+                      onDestinationSelected: (value) {
+                        setState(() {
+                          selectedIndex = value;
+                        });
+                      },
+                      backgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.primaryContainer,
+                      elevation: 0,
+                      indicatorColor: Theme.of(
+                        context,
+                      ).colorScheme.primaryFixedDim,
+                      // 仅显示被选中的标签，减少垂直占用
+                      labelBehavior:
+                          NavigationDestinationLabelBehavior.onlyShowSelected,
+                      destinations: navEntries
+                          .map(
+                            (e) => NavigationDestination(
+                              icon: Icon(e.icon),
+                              selectedIcon: Icon(e.activeIcon),
+                              label: e.label(context),
+                            ),
+                          )
+                          .toList(),
+                    ),
                   ),
                 ),
               ],
