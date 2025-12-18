@@ -28,6 +28,8 @@ void main() async {
 
     WindowOptions windowOptions = const WindowOptions(
       size: Size(1200, 800),
+      // 新增：设置最小窗口尺寸为 400x400
+      minimumSize: Size(400, 400),
       center: true,
       backgroundColor: Colors.transparent,
       skipTaskbar: false,
@@ -36,6 +38,7 @@ void main() async {
     );
 
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.setMinimumSize(const Size(400, 400));
       await windowManager.show();
       await windowManager.focus();
     });
