@@ -105,9 +105,10 @@ class JobManager {
     // 只有真正开始执行时才变为 Running
     _updateStatus(id, RunResult(.running, -1, '', ''));
 
+    StreamSubscription<RunResult>? sub;
     try {
-      // 2. 调用底层 Runner
-      final result = await runner.run(
+      // 2. 调用底层 Runner，得到状态流
+      final stream = runner.run(
         source: source,
         input: input,
         timeLimit: timeLimit,
@@ -126,15 +127,36 @@ class JobManager {
         },
       );
 
-      // 3. 运行结束，更新结果
-      // 如果任务被取消，可能已经更新过状态，这里只有在状态未终结时才更新
-      if (!(_pool[id]?.stat.isFinished ?? false)) {
-        _updateStatus(id, result);
-      }
+      // 3. 订阅流，实时推送状态
+      final completer = Completer<void>();
+      sub = stream.listen(
+        (result) {
+          // 如果任务已经有终态，则忽略后续（一般流会在终态后关闭）
+          if (!(_pool[id]?.stat.isFinished ?? false)) {
+            _updateStatus(id, result);
+          }
+        },
+        onError: (e) {
+          if (!(_pool[id]?.stat.isFinished ?? false)) {
+            _updateStatus(id, RunResult(.internalError, -1, '', e.toString()));
+          }
+        },
+        onDone: () {
+          completer.complete();
+        },
+      );
+
+      // 等待流结束
+      await completer.future;
     } catch (e) {
-      _updateStatus(id, RunResult(.internalError, -1, '', e.toString()));
+      // 捕获订阅/流相关异常
+      if (!(_pool[id]?.stat.isFinished ?? false)) {
+        _updateStatus(id, RunResult(.internalError, -1, '', e.toString()));
+      }
     } finally {
-      _activeProcesses.remove(id); // 清理进程引用
+      // 清理订阅与进程引用
+      await sub?.cancel();
+      _activeProcesses.remove(id);
     }
   }
 

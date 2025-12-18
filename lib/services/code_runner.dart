@@ -2,7 +2,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-
+import 'dart:math';
 import 'package:clear_judge/models/run_result.dart';
 import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
 import 'package:uuid/uuid.dart';
@@ -14,7 +14,7 @@ const _uuid = Uuid();
 abstract class CodeRunner {
   /// 运行代码
   /// [onProcess]: 可选回调，用于将底层 Process 暴露给调用者（以便取消）
-  Future<RunResult> run({
+  Stream<RunResult> run({
     required String source,
     required String input,
     Duration? timeLimit,
@@ -139,27 +139,50 @@ class LocalRunner extends CodeRunner {
   }
 
   @override
-  Future<RunResult> run({
+  Stream<RunResult> run({
     required String source,
     required String input,
     Duration? timeLimit,
     int? memoryLimitBytes,
     Map<String, String> args = const {},
     void Function(Process process)? onProcess,
-  }) async {
-    // 1. 进行宏替换
-    final replaced = macroReplacement(argumentsString, source);
+  }) async* {
+    // 1. 立刻返回一个“正在等待/运行”的状态，供上层显示（waiting）
+    yield RunResult(.running, -1, '', '');
 
-    // 2. 拆分参数字符串为列表
-    final argList = cmdsplit.split(replaced);
+    try {
+      // 2. 进行宏替换并拆分参数
+      final replaced = macroReplacement(argumentsString, source);
+      final argList = cmdsplit.split(replaced);
 
-    // 3. 执行
-    return await executeCommandWithInput(
-      executable,
-      argList,
-      input,
-      timeout: timeLimit,
-      onProcess: onProcess,
-    );
+      // 3. 调用已有的 executeCommandWithInput（保持不变），等待最终结果并 yield
+      final finalResult = await executeCommandWithInput(
+        executable,
+        argList,
+        input,
+        timeout: timeLimit,
+        onProcess: onProcess,
+      );
+
+      yield finalResult;
+    } catch (e) {
+      // 发生异常时发出 internalError 并结束流
+      yield RunResult(.internalError, -1, '', e.toString());
+    }
   }
 }
+
+// /// 模拟执行器，用于测试
+// class MockRunner extends CodeRunner {
+//   @override
+//   Future<RunResult> run({
+//     required String source,
+//     required String input,
+//     Duration? timeLimit,
+//     int? memoryLimitBytes,
+//     Map<String, String> args = const {},
+//     void Function(Process process)? onProcess,
+//   }) async {
+//     await Future.delayed(Duration(milliseconds: Random().nextInt(2000) + 1000));
+//   }
+// }
