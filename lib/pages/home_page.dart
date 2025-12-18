@@ -24,6 +24,30 @@ class _HomePageState extends State<HomePage> {
     };
     var borderRadius = 24.0;
     return Scaffold(
+      bottomNavigationBar: MediaQuery.of(context).size.width <= 600
+          ? NavigationBar(
+              selectedIndex: selectedIndex,
+              onDestinationSelected: (value) {
+                setState(() {
+                  selectedIndex = value;
+                });
+              },
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              elevation: 0,
+              indicatorColor: Theme.of(context).colorScheme.primaryFixedDim,
+              // 仅显示被选中的标签，减少垂直占用
+              labelBehavior: .alwaysShow,
+              destinations: navEntries
+                  .map(
+                    (e) => NavigationDestination(
+                      icon: Icon(e.icon),
+                      selectedIcon: Icon(e.activeIcon),
+                      label: e.label(context),
+                    ),
+                  )
+                  .toList(),
+            )
+          : null,
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth > 600) {
@@ -72,44 +96,7 @@ class _HomePageState extends State<HomePage> {
             );
           } else {
             // bottom navigation bar for small screens
-            return Column(
-              children: [
-                Expanded(child: page),
-                SafeArea(
-                  top: false,
-                  child: SizedBox(
-                    height: 96,
-                    child: NavigationBar(
-                      selectedIndex: selectedIndex,
-                      onDestinationSelected: (value) {
-                        setState(() {
-                          selectedIndex = value;
-                        });
-                      },
-                      backgroundColor: Theme.of(
-                        context,
-                      ).colorScheme.primaryContainer,
-                      elevation: 0,
-                      indicatorColor: Theme.of(
-                        context,
-                      ).colorScheme.primaryFixedDim,
-                      // 仅显示被选中的标签，减少垂直占用
-                      labelBehavior:
-                          NavigationDestinationLabelBehavior.onlyShowSelected,
-                      destinations: navEntries
-                          .map(
-                            (e) => NavigationDestination(
-                              icon: Icon(e.icon),
-                              selectedIcon: Icon(e.activeIcon),
-                              label: e.label(context),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                  ),
-                ),
-              ],
-            );
+            return page;
           }
         },
       ),
