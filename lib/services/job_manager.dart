@@ -23,7 +23,7 @@ class _QueuedJob {
 /// 任务调度器
 /// 职责：并发控制、任务排队、ID管理、状态监控、取消任务
 class JobManager {
-  final CodeRunner runner; // 底层执行器
+  CodeRunner runner; // 底层执行器（改为可替换）
   final int concurrencyLimit;
 
   // 状态存储池：ID -> Result
@@ -42,6 +42,11 @@ class JobManager {
   JobManager({required this.runner, this.concurrencyLimit = 2})
     : assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
 
+  /// 在运行时替换 runner，注意：仅对尚未安排的任务生效
+  void setRunner(CodeRunner newRunner) {
+    runner = newRunner;
+  }
+
   /// 提交任务，返回任务 ID
   String submit({
     required String source,
@@ -55,11 +60,22 @@ class JobManager {
     // 1. 初始化状态：Pending
     _updateStatus(id, RunResult(.pending, -1, '', ''));
 
-    // 2. 封装任务逻辑
+    // 捕获提交时的 runner，使已安排的任务保持使用提交时的 runner
+    final CodeRunner capturedRunner = runner;
+
+    // 2. 封装任务逻辑（闭包中使用 capturedRunner）
     final job = _QueuedJob(
       id: id,
       task: () async {
-        await _executeJob(id, source, input, timeLimit, memoryLimitBytes, args);
+        await _executeJob(
+          id,
+          source,
+          input,
+          timeLimit,
+          memoryLimitBytes,
+          args,
+          runnerUsed: capturedRunner,
+        );
       },
     );
 
@@ -99,16 +115,19 @@ class JobManager {
     String input,
     Duration? timeLimit,
     int? mem,
-    Map<String, String> args,
-  ) async {
+    Map<String, String> args, {
+    CodeRunner? runnerUsed, // 可选：由提交时捕获的 runner 覆盖
+  }) async {
+    final usedRunner = runnerUsed ?? runner;
+
     // 1. 更新状态：Running
     // 只有真正开始执行时才变为 Running
     _updateStatus(id, RunResult(.running, -1, '', ''));
 
     StreamSubscription<RunResult>? sub;
     try {
-      // 2. 调用底层 Runner，得到状态流
-      final stream = runner.run(
+      // 2. 调用底层 Runner（使用 usedRunner），得到状态流
+      final stream = usedRunner.run(
         source: source,
         input: input,
         timeLimit: timeLimit,
