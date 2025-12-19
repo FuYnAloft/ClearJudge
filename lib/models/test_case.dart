@@ -1,19 +1,18 @@
-﻿import 'dart:typed_data';
+﻿import 'package:path/path.dart' as path;
 
 class TestCase {
-  final Uint8List input;
-  final Uint8List expect;
+  final String inputPath;
+  final String expectPath;
   final String inputName;
   final String expectName;
   final String id;
-  final String label;
 
   TestCase({
-    required this.input,
-    required this.expect,
-    this.inputName = 'case.in',
-    this.expectName = 'case.out',
+    required this.inputPath,
+    required this.expectPath,
+    String? inputName,
+    String? expectName,
     this.id = '',
-    String? label,
-  }) : label = label ?? 'Test Case $id';
+  }) : inputName = inputName ?? path.basename(inputPath),
+       expectName = expectName ?? path.basename(expectPath);
 }

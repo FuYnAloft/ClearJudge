@@ -50,7 +50,7 @@ class JobManager {
   /// 提交任务，返回任务 ID
   String submit({
     required String source,
-    required String input,
+    required String inputPath,
     Duration? timeLimit,
     int? memoryLimitBytes,
     Map<String, String> args = const {},
@@ -70,7 +70,7 @@ class JobManager {
         await _executeJob(
           id,
           source,
-          input,
+          inputPath,
           timeLimit,
           memoryLimitBytes,
           args,
@@ -112,7 +112,7 @@ class JobManager {
   Future<void> _executeJob(
     String id,
     String source,
-    String input,
+    String inputPath,
     Duration? timeLimit,
     int? mem,
     Map<String, String> args, {
@@ -129,7 +129,7 @@ class JobManager {
       // 2. 调用底层 Runner（使用 usedRunner），得到状态流
       final stream = usedRunner.run(
         source: source,
-        input: input,
+        inputPath: inputPath,
         timeLimit: timeLimit,
         memoryLimitBytes: mem,
         args: args,

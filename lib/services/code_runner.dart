@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 import 'package:clear_judge/models/run_result.dart';
 import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
 import 'package:uuid/uuid.dart';
@@ -16,7 +17,7 @@ abstract class CodeRunner {
   /// [onProcess]: 可选回调，用于将底层 Process 暴露给调用者（以便取消）
   Stream<RunResult> run({
     required String source,
-    required String input,
+    required String inputPath,
     Duration? timeLimit,
     int? memoryLimitBytes,
     Map<String, String> args = const {},
@@ -28,7 +29,7 @@ abstract class CodeRunner {
 Future<RunResult> executeCommandWithInput(
   String executable,
   List<String> arguments,
-  String input, {
+  Uint8List input, {
   Duration? timeout,
   void Function(Process process)? onProcess,
 }) async {
@@ -45,7 +46,7 @@ Future<RunResult> executeCommandWithInput(
 
   // 1. 塞入数据并关闭 stdin
   // 注意：如果 input 非常大，建议使用 addStream 并在之前捕获错误，这里简化处理
-  process.stdin.write(input);
+  process.stdin.add(input);
   await process.stdin.close();
 
   // 2. 异步捕获 stdout 和 stderr
@@ -141,7 +142,7 @@ class LocalRunner extends CodeRunner {
   @override
   Stream<RunResult> run({
     required String source,
-    required String input,
+    required String inputPath,
     Duration? timeLimit,
     int? memoryLimitBytes,
     Map<String, String> args = const {},
@@ -149,6 +150,14 @@ class LocalRunner extends CodeRunner {
   }) async* {
     // 1. 立刻返回一个“正在等待/运行”的状态，供上层显示（waiting）
     yield RunResult(.running, -1, '', '');
+
+    Uint8List inputBytes;
+    try {
+      inputBytes = await File(inputPath).readAsBytes();
+    } catch (e) {
+      yield RunResult(.internalError, -1, '', 'Failed to read input file: $e');
+      return;
+    }
 
     try {
       // 2. 进行宏替换并拆分参数
@@ -160,7 +169,7 @@ class LocalRunner extends CodeRunner {
         // 如果 executable 是 $Source$，则替换为 source，用于执行exe或bash脚本等。
         (executable == r'$Source$') ? source : executable,
         argList,
-        input,
+        inputBytes,
         timeout: timeLimit,
         onProcess: onProcess,
       );
@@ -178,7 +187,7 @@ class MockRunner extends CodeRunner {
   @override
   Stream<RunResult> run({
     required String source,
-    required String input,
+    required String inputPath,
     Duration? timeLimit,
     int? memoryLimitBytes,
     Map<String, String> args = const {},
@@ -190,13 +199,18 @@ class MockRunner extends CodeRunner {
     await Future.delayed(Duration(milliseconds: Random().nextInt(2000) + 1000));
     switch (Random().nextInt(4)) {
       case 0:
-        yield RunResult(.success, 0, 'Mock output for input:\n$input', '');
+        yield RunResult(
+          .success,
+          0,
+          'Mock output for input file:\n$inputPath',
+          '',
+        );
         break;
       case 1:
         yield RunResult(
           .failed,
           1,
-          'Partial output for input:\n$input',
+          'Partial output for input file:\n$inputPath',
           'Mock error message',
         );
         break;
