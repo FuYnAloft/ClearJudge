@@ -157,7 +157,8 @@ class LocalRunner extends CodeRunner {
 
       // 3. 调用已有的 executeCommandWithInput（保持不变），等待最终结果并 yield
       final finalResult = await executeCommandWithInput(
-        executable,
+        // 如果 executable 是 $Source$，则替换为 source，用于执行exe或bash脚本等。
+        (executable == r'$Source$') ? source : executable,
         argList,
         input,
         timeout: timeLimit,
@@ -172,17 +173,39 @@ class LocalRunner extends CodeRunner {
   }
 }
 
-// /// 模拟执行器，用于测试
-// class MockRunner extends CodeRunner {
-//   @override
-//   Future<RunResult> run({
-//     required String source,
-//     required String input,
-//     Duration? timeLimit,
-//     int? memoryLimitBytes,
-//     Map<String, String> args = const {},
-//     void Function(Process process)? onProcess,
-//   }) async {
-//     await Future.delayed(Duration(milliseconds: Random().nextInt(2000) + 1000));
-//   }
-// }
+/// 模拟执行器，用于测试
+class MockRunner extends CodeRunner {
+  @override
+  Stream<RunResult> run({
+    required String source,
+    required String input,
+    Duration? timeLimit,
+    int? memoryLimitBytes,
+    Map<String, String> args = const {},
+    void Function(Process process)? onProcess,
+  }) async* {
+    yield RunResult(.pending, -1, '', '');
+    await Future.delayed(Duration(milliseconds: Random().nextInt(2000) + 1000));
+    yield RunResult(.running, -1, '', '');
+    await Future.delayed(Duration(milliseconds: Random().nextInt(2000) + 1000));
+    switch (Random().nextInt(4)) {
+      case 0:
+        yield RunResult(.success, 0, 'Mock output for input:\n$input', '');
+        break;
+      case 1:
+        yield RunResult(
+          .failed,
+          1,
+          'Partial output for input:\n$input',
+          'Mock error message',
+        );
+        break;
+      case 2:
+        yield RunResult(.timeout, 137, '', 'Execution timed out');
+        break;
+      case 3:
+        yield RunResult(.internalError, -1, '', 'Mock internal error occurred');
+        break;
+    }
+  }
+}
