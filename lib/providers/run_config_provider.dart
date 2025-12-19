@@ -27,8 +27,20 @@ class RunConfigProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addTestCase(Uint8List input, Uint8List expect) {
-    testCases.add(.new(input: input, expect: expect));
+  void addTestCase(
+    Uint8List input,
+    Uint8List expect, {
+    String inputName = 'case.in',
+    String expectName = 'case.out',
+  }) {
+    testCases.add(
+      .new(
+        input: input,
+        expect: expect,
+        inputName: inputName,
+        expectName: expectName,
+      ),
+    );
     notifyListeners();
   }
 
