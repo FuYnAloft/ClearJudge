@@ -1,7 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../models/runner_config.dart';
 import '../models/test_case.dart';
-import 'dart:typed_data';
 
 class RunConfigProvider extends ChangeNotifier {
   // 1. 源代码路径
@@ -20,7 +19,7 @@ class RunConfigProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void updateSourceCodeAndSaveTemp(String newCode) {
+  void updateSourceCodeWithStringAndSaveTemp(String newCode) {
     //TODO: 保存到临时文件
     var newPath = "temp_file_path.dart";
     sourcePath = newPath;
@@ -28,15 +27,15 @@ class RunConfigProvider extends ChangeNotifier {
   }
 
   void addTestCase(
-    Uint8List input,
-    Uint8List expect, {
+    String inputPath,
+    String expectPath, {
     String inputName = 'case.in',
     String expectName = 'case.out',
   }) {
     testCases.add(
       .new(
-        input: input,
-        expect: expect,
+        inputPath: inputPath,
+        expectPath: expectPath,
         inputName: inputName,
         expectName: expectName,
       ),
