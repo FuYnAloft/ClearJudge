@@ -30,7 +30,6 @@ dependencies:
   uuid: ^4.5.2
   cross_file: ^0.3.5+1
   file_picker: ^10.3.8
-  web: ^1.1.1
 
 
 dev_dependencies:
@@ -81,11 +80,6 @@ flutter_launcher_icons:
   ios: true
   image_path: "assets/icon_simplified.png"
   min_sdk_android: 21 # android min sdk min:16, default 21
-  web:
-    generate: true
-    image_path: "assets/icon_simplified.png"
-    background_color: "#ffffff"
-    theme_color: "#000000"
   windows:
     generate: true
     image_path: "assets/icon_simplified.png"

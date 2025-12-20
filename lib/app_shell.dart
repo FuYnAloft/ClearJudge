@@ -1,12 +1,11 @@
 ﻿import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 bool get isDesktop =>
-    !kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS);
-bool get isMobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+    Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+bool get isMobile => Platform.isAndroid || Platform.isIOS;
 
 class AppShell extends StatelessWidget {
   final Widget navigator;
@@ -15,10 +14,7 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 1. Web 端
-    if (kIsWeb) return navigator;
-
-    // 2. Mobile 端
+    // 1. Mobile 端
     if (isMobile) {
       return Material(
         color: Theme.of(context).scaffoldBackgroundColor,
@@ -26,7 +22,7 @@ class AppShell extends StatelessWidget {
       );
     }
 
-    // 3. Desktop 端 - 沉浸式布局
+    // 2. Desktop 端 - 沉浸式布局
     const double titleBarHeight = 32.0; // 定义标题栏高度
 
     return Material(
