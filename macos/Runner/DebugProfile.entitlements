@@ -8,5 +8,11 @@
 	<true/>
 	<key>com.apple.security.network.server</key>
 	<true/>
+    <!-- 允许访问用户选择的文件（包括拖拽和点击选择） -->
+    <key>com.apple.security.files.user-selected.read-only</key>
+    <true/>
+    <!-- 如果你需要网络(Web View或请求)，通常也得加 -->
+    <key>com.apple.security.network.client</key>
+    <true/>
 </dict>
 </plist>
