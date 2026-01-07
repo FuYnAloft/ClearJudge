@@ -16,7 +16,12 @@ class RunPage extends StatelessWidget {
           // SliverToBoxAdapter 可以把任何普通 Widget 变成 Sliver
           SliverToBoxAdapter(
             child: Container(
-              padding: const EdgeInsets.all(16.0),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.of(context).padding.top,
+                16,
+                16,
+              ),
               color: Colors.white,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

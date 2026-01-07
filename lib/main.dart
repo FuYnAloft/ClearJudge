@@ -66,18 +66,18 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.lightBlue,
+          seedColor: Colors.lightBlueAccent,
           brightness: .light,
         ),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.lightBlue,
-          brightness: .dark,
+          seedColor: Colors.lightBlueAccent,
+          brightness: .light,
         ),
       ),
-      themeMode: .light,
+      themeMode: .dark, // 开发阶段暂时手动指定
       // 核心架构：使用 builder 在 Navigator 外层包裹 Shell
       builder: (context, child) {
         return AppShell(navigator: child!);

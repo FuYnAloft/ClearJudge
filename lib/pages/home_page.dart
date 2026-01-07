@@ -32,10 +32,9 @@ class _HomePageState extends State<HomePage> {
                   selectedIndex = value;
                 });
               },
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
               elevation: 0,
-              indicatorColor: Theme.of(context).colorScheme.primaryFixedDim,
-              // 仅显示被选中的标签，减少垂直占用
+              indicatorColor: Theme.of(context).colorScheme.inversePrimary,
               labelBehavior: .alwaysShow,
               destinations: navEntries
                   .map(
@@ -52,7 +51,7 @@ class _HomePageState extends State<HomePage> {
         builder: (context, constraints) {
           if (constraints.maxWidth > 600) {
             return Container(
-              color: Theme.of(context).colorScheme.primaryContainer,
+              color: Theme.of(context).colorScheme.secondaryContainer,
               child: Row(
                 children: [
                   NavigationRail(
@@ -78,7 +77,7 @@ class _HomePageState extends State<HomePage> {
                     backgroundColor: Colors.transparent,
                     indicatorColor: Theme.of(
                       context,
-                    ).colorScheme.primaryFixedDim,
+                    ).colorScheme.inversePrimary,
                   ),
                   Expanded(
                     child: ClipRRect(
