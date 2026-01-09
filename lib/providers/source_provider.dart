@@ -1,0 +1,107 @@
+﻿import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart' show getTemporaryDirectory;
+import 'package:uuid/uuid.dart';
+import 'dart:convert' show utf8;
+
+final _uuid = Uuid();
+
+// TODO: 应当把重逻辑抽离出来，做个service
+class SourceProvider extends ChangeNotifier {
+  String? _filePath;
+  String fileName = "No file selected";
+  Uint8List? fileContent;
+  bool isTemp = false; // 是否为临时文件
+  String headContent = ""; // 文件开头内容预览
+
+  String language = "unknown"; // 代码语言，可以根据文件扩展名设置，暂未实现
+
+  bool get hasFile => _filePath != null;
+
+  bool get hasContent => _filePath != null || fileContent != null;
+
+  Future<String?> getFilePath([bool saveTemp = true]) async {
+    if (saveTemp && _filePath == null && fileContent != null) {
+      await saveToTempFile(); // 保存到临时文件
+    }
+    return _filePath;
+  }
+
+  /// 选择本地文件，使用file_picker插件
+  Future<void> pickFile() async {
+    FilePickerResult? result = await FilePicker.platform.pickFiles(
+      lockParentWindow: true,
+      type: .any,
+      // allowedExtensions: ['cpp', 'c', 'py', 'java', 'txt'], // 可选：限制文件类型
+    );
+
+    if (result != null && result.files.single.path != null) {
+      _filePath = result.files.single.path!;
+      fileName = result.files.single.name;
+      fileContent = null; // 清除缓存内容
+      isTemp = false;
+
+      notifyListeners(); // 通知 UI 刷新
+    }
+  }
+
+  /// 支持直接传入内容（比如粘贴代码）
+  void setRawCode(String code, {String? name, String? ext}) {
+    _filePath = null;
+    fileName = _buildFileName(name, ext);
+    fileContent = Uint8List.fromList(utf8.encode(code));
+    isTemp = true;
+
+    notifyListeners();
+  }
+
+  /// 将内容保存到临时文件
+  Future<void> saveToTempFile() async {
+    if (!isTemp || fileContent == null) return;
+
+    final tempDir = await getTemporaryDirectory();
+    final tempFilePath = p.join(tempDir.path, fileName);
+    final tempFile = File(tempFilePath);
+    await tempFile.writeAsBytes(fileContent!);
+    _filePath = tempFilePath;
+    notifyListeners();
+  }
+
+  /// 重命名文件，如果是本地文件会复制一份到临时目录
+  Future<void> renameFile({String? name, String? ext}) async {
+    fileName = _buildFileName(name, ext);
+    if (!isTemp && _filePath != null) {
+      fileContent = await File(_filePath!).readAsBytes();
+      isTemp = true;
+    }
+    _filePath = null;
+    notifyListeners();
+  }
+
+  void clear() {
+    _filePath = null;
+    fileName = "No file selected";
+    fileContent = null;
+    isTemp = false;
+    notifyListeners();
+  }
+
+  /// 获取文件的开头
+  void getHead({int maxLines = 20, int maxBytes = 500}) {
+    // TODO: 实现获取文件开头的逻辑
+    headContent = "Mock head content preview...";
+    notifyListeners();
+  }
+
+  String _buildFileName(String? name, String? ext) {
+    String base = (name == null || name.isEmpty) ? 'paste_${_uuid.v4()}' : name;
+    if (ext == null || ext.isEmpty) return base;
+
+    // 如果 base 已经以 .ext 结尾，就不加了
+    if (base.toLowerCase().endsWith('.$ext')) return base;
+
+    return '$base.$ext';
+  }
+}
