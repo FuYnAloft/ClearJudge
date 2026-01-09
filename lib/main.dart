@@ -3,11 +3,14 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app_shell.dart';
 import 'generated/l10n.dart';
 import 'pages/home_page.dart';
+import 'providers/source_provider.dart';
+import 'services/job_manager.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +46,21 @@ void main() async {
     });
   }
 
-  runApp(const MyApp());
+  // 初始化 JobManager （全局单例）
+  final jobManager = JobManager(runner: null);
+
+  runApp(
+    MultiProvider(
+      providers: [
+        // 1. 基础服务
+        Provider<JobManager>.value(value: jobManager),
+
+        // 2. 全局状态管理
+        ChangeNotifierProvider(create: (_) => SourceProvider()),
+      ],
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -77,7 +94,8 @@ class MyApp extends StatelessWidget {
           brightness: .light,
         ),
       ),
-      themeMode: .dark, // 开发阶段暂时手动指定
+      themeMode: .dark,
+      // 开发阶段暂时手动指定
       // 核心架构：使用 builder 在 Navigator 外层包裹 Shell
       builder: (context, child) {
         return AppShell(navigator: child!);
