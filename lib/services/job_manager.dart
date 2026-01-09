@@ -1,5 +1,4 @@
-﻿// job_manager.dart
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:collection';
 import 'dart:io';
 
@@ -39,8 +38,9 @@ class JobManager {
   // 状态流控制器缓存 (用于 watch)
   final Map<String, StreamController<RunResult>> _controllers = {};
 
-  JobManager({required this.runner, this.concurrencyLimit = 2})
-    : assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
+  JobManager({CodeRunner? runner, this.concurrencyLimit = 2})
+    : runner = runner ?? VoidRunner(),
+      assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
 
   /// 在运行时替换 runner，注意：仅对尚未安排的任务生效
   void setRunner(CodeRunner newRunner) {

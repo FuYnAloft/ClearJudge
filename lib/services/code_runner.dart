@@ -107,6 +107,21 @@ Future<RunResult> executeCommandWithInput(
   }
 }
 
+/// 空执行器，始终返回内部错误
+class VoidRunner extends CodeRunner {
+  @override
+  Stream<RunResult> run({
+    required String source,
+    required String inputPath,
+    Duration? timeLimit,
+    int? memoryLimitBytes,
+    Map<String, String> args = const {},
+    void Function(Process process)? onProcess,
+  }) async* {
+    yield RunResult(.internalError, -1, '', 'VoidRunner cannot execute code.');
+  }
+}
+
 /// 本地执行器
 /// 负责进行宏替换并调用本地系统命令
 class LocalRunner extends CodeRunner {
