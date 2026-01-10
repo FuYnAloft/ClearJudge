@@ -91,7 +91,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.lightBlueAccent,
-          brightness: .light,
+          brightness: .dark,
         ),
       ),
       themeMode: .dark,
