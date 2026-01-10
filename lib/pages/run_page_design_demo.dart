@@ -1,4 +1,7 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:clear_judge/models/judge_result.dart';
+import 'package:flutter/material.dart';
+
+import 'package:clear_judge/widgets/case_monitor_card.dart';
 
 class RunPageDesignDemo extends StatelessWidget {
   const RunPageDesignDemo({super.key});
@@ -174,6 +177,7 @@ class _ControlCard extends StatelessWidget {
 // --- 占位组件：源代码 ---
 class _SourceCodePlaceholder extends StatelessWidget {
   final ColorScheme colorScheme;
+
   const _SourceCodePlaceholder({required this.colorScheme});
 
   @override
@@ -236,6 +240,7 @@ class _SourceCodePlaceholder extends StatelessWidget {
 // --- 占位组件：测试用例 ---
 class _TestCasePlaceholder extends StatelessWidget {
   final ColorScheme colorScheme;
+
   const _TestCasePlaceholder({required this.colorScheme});
 
   @override
@@ -250,7 +255,7 @@ class _TestCasePlaceholder extends StatelessWidget {
                 Icon(
                   Icons.check_circle_outline,
                   size: 48,
-                  color: colorScheme.primary.withOpacity(0.5),
+                  color: colorScheme.primary.withValues(alpha: 0.5),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -285,6 +290,7 @@ class _TestCasePlaceholder extends StatelessWidget {
 // --- 占位组件：配置 ---
 class _ConfigPlaceholder extends StatelessWidget {
   final ColorScheme colorScheme;
+
   const _ConfigPlaceholder({required this.colorScheme});
 
   @override
@@ -372,78 +378,25 @@ class _ResultGridMock extends StatelessWidget {
       itemCount: 20,
       itemBuilder: (context, index) {
         // 模拟几种状态
-        final status = index == 0 ? "Running" : (index % 3 == 0 ? "WA" : "AC");
-        Color color;
-        IconData icon;
+        final JudgeResult status = switch (index % 6) {
+          0 => .running,
+          1 => .wrongAnswer,
+          2 => .timeLimitExceeded,
+          3 => .runtimeError,
+          4 => .pending,
+          _ => .accepted,
+        };
 
-        if (status == "Running") {
-          color = Colors.blue;
-          icon = Icons.hourglass_empty;
-        } else if (status == "WA") {
-          color = Colors.red;
-          icon = Icons.close;
-        } else {
-          color = Colors.green;
-          icon = Icons.check;
-        }
-
-        final colorScheme = Theme.of(context).colorScheme;
-
-        return Card(
-          elevation: 0,
-          color: color.withOpacity(0.1), // 浅色背景
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: color.withOpacity(0.3), width: 1),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      "#${index + 1}",
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (status == "Running")
-                      const SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    else
-                      Icon(icon, size: 16, color: color),
-                  ],
-                ),
-                const Spacer(),
-                Text(
-                  status == "Running"
-                      ? "Running..."
-                      : (status == "WA" ? "Wrong Answer" : "Accepted"),
-                  style: TextStyle(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "12ms / 256KB",
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 11,
-                    color: colorScheme.onSurface.withOpacity(0.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        return CaseMonitorCard(
+          index: index,
+          status: status,
+          onTap: status.needsDetails
+              ? () {
+                  print(index);
+                }
+              : null,
+          timeUsed: Duration(seconds: 1 + index),
+          memoryUsedBytes: 2048 + index * 1024,
         );
       },
     );
