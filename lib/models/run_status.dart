@@ -1,4 +1,5 @@
-﻿enum RunStatus {
+﻿/// 运行状态枚举，不包含评测结果，不应该被前端直接使用
+enum RunStatus {
   pending,
   compiling,
   running,
