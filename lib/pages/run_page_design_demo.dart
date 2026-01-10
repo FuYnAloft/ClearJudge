@@ -370,8 +370,8 @@ class _ResultGridMock extends StatelessWidget {
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200, // 限制卡片最大宽度
-        childAspectRatio: 1.3,
+        maxCrossAxisExtent: 230, // 限制卡片最大宽度
+        childAspectRatio: 1.5,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
       ),
@@ -397,6 +397,7 @@ class _ResultGridMock extends StatelessWidget {
               : null,
           timeUsed: Duration(seconds: 1 + index),
           memoryUsedBytes: 2048 + index * 1024,
+          subtitle: status.needsDetails ? "Tap to view details" : null,
         );
       },
     );

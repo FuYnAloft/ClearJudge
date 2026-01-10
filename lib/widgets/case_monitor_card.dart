@@ -9,6 +9,7 @@ class CaseMonitorCard extends StatelessWidget {
   final int? memoryUsedBytes;
   final String? errorMessage; // 用于 Tooltip 显示错误详情
   final VoidCallback? onTap; // 点击查看详情（如 Diff）
+  final String? subtitle; // 小字
 
   const CaseMonitorCard({
     super.key,
@@ -18,6 +19,7 @@ class CaseMonitorCard extends StatelessWidget {
     this.memoryUsedBytes,
     this.errorMessage,
     this.onTap,
+    this.subtitle,
   });
 
   @override
@@ -93,16 +95,45 @@ class CaseMonitorCard extends StatelessWidget {
                 ),
 
                 // --- Middle: Status Label ---
-                // 醒目的状态文字
-                Text(
-                  style.label.toUpperCase(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: style.primaryColor,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                    letterSpacing: 0.5,
+                Expanded(
+                  child: Column(
+                    // 让文字组在中间区域垂直居中 (如果不需要居中，改用 MainAxisAlignment.start 并加 Padding)
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 主状态文字
+                      Text(
+                        style.label.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: style.primaryColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          letterSpacing: 0.5,
+                          height: 1.1, // 稍微收紧行高
+                        ),
+                      ),
+                      // 小字 (紧贴 Title)
+                      (subtitle != null)
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                top: 2.0,
+                              ), // 仅保留微小间距
+                              child: Text(
+                                subtitle!,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  height: 1.2,
+                                  color: style.onSurfaceColor.withValues(
+                                    alpha: 0.5,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : const SizedBox(height: 12),
+                    ],
                   ),
                 ),
 
@@ -159,13 +190,13 @@ class _MetricItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 12, color: color.withValues(alpha: 0.7)),
+        Icon(icon, size: 14, color: color.withValues(alpha: 0.7)),
         const SizedBox(width: 4),
         Text(
           text,
           style: TextStyle(
             fontFamily: 'monospace',
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: color.withValues(alpha: 0.9),
           ),
