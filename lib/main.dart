@@ -46,6 +46,20 @@ void main() async {
     });
   }
 
+  // 在 runApp 之前添加拦截逻辑
+  FlutterError.onError = (FlutterErrorDetails details) {
+    // 判断错误信息中是否包含 'overflowed' 关键字
+    bool isOverflowError = details.exceptionAsString().contains('overflowed');
+
+    if (isOverflowError) {
+      // 如果是溢出错误，直接返回，不执行默认的打印逻辑
+      return;
+    }
+
+    // 其他错误则调用默认处理（仍然打印到控制台）
+    FlutterError.presentError(details);
+  };
+
   // 初始化 JobManager （全局单例）
   final jobManager = JobManager(runner: null);
 
