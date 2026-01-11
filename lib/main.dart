@@ -10,6 +10,7 @@ import 'app_shell.dart';
 import 'generated/l10n.dart';
 import 'pages/home_page.dart';
 import 'providers/source_provider.dart';
+import 'providers/test_cases_provider.dart';
 import 'services/job_manager.dart';
 
 void main() async {
@@ -71,6 +72,7 @@ void main() async {
 
         // 2. 全局状态管理
         ChangeNotifierProvider(create: (_) => SourceProvider()),
+        ChangeNotifierProvider(create: (_) => TestCasesProvider()),
       ],
       child: const MyApp(),
     ),
