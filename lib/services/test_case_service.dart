@@ -94,10 +94,7 @@ class TestCaseService {
   static Stream<String> walkDirectory(
     String rootPath, {
     int maxDepth = 2,
-    int currentDepth = 0,
   }) async* {
-    if (maxDepth != -1 && currentDepth > maxDepth) return;
-
     final dir = Directory(rootPath);
 
     // 使用 try-catch 捕获权限错误 (FileSystemException)
@@ -112,12 +109,14 @@ class TestCaseService {
         if (entity is File) {
           yield entity.path;
         } else if (entity is Directory) {
-          // 递归调用，深度 +1
-          yield* walkDirectory(
-            entity.path,
-            maxDepth: maxDepth,
-            currentDepth: currentDepth + 1,
-          );
+          // 递归调用
+          if (maxDepth == -1) {
+            // 无限深度
+            yield* walkDirectory(entity.path, maxDepth: -1);
+          } else if (maxDepth > 0) {
+            // 有限深度，减 1 继续递归
+            yield* walkDirectory(entity.path, maxDepth: maxDepth - 1);
+          }
         }
       }
     } catch (e) {
