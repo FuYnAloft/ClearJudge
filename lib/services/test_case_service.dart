@@ -59,7 +59,7 @@ class TestCaseService {
       // 2. 准备临时目录
       final tempDir = await getTemporaryDirectory();
       final sessionDir = Directory(
-        p.join(tempDir.path, 'judge_cases_${_uuid.v4()}'),
+        p.join(tempDir.path, 'clear_judge', 'judge_cases_${_uuid.v4()}'),
       );
       await sessionDir.create(recursive: true);
 
