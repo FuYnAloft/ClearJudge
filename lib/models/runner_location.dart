@@ -1,0 +1,1 @@
+﻿enum RunnerLocation { local, remote }
