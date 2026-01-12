@@ -1,5 +1,6 @@
 ﻿import './filled_runner_field.dart';
-import './runner_location.dart';
+
+enum RunnerLocation { local, remote }
 
 class RunnerConfig {
   final String name;
