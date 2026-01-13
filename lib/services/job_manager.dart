@@ -1,11 +1,13 @@
 ﻿import 'dart:async';
 import 'dart:collection';
-import 'dart:io';
 
 import 'package:clear_judge/models/run_result.dart';
+import 'package:clear_judge/models/runner_defs.dart';
 import 'package:uuid/uuid.dart';
 
 import 'code_runner.dart';
+import 'local_runner.dart';
+import 'remote_runner.dart';
 
 const _uuid = Uuid();
 
@@ -22,14 +24,16 @@ class _QueuedJob {
 /// 任务调度器
 /// 职责：并发控制、任务排队、ID管理、状态监控、取消任务
 class JobManager {
-  CodeRunner runner; // 底层执行器（改为可替换）
+  // 注册所有可用的 Runner 实现
+  final Map<RunnerType, CodeRunner> _runnerRegistry = {
+    RunnerType.local: LocalRunner(),
+    RunnerType.remote: RemoteRunner(),
+  };
+
   final int concurrencyLimit;
 
   // 状态存储池：ID -> Result
   final Map<String, RunResult> _pool = {};
-
-  // 活跃进程池：ID -> Process (用于取消运行中的任务)
-  final Map<String, Process> _activeProcesses = {};
 
   // 排队系统
   final Queue<_QueuedJob> _queue = Queue<_QueuedJob>();
@@ -38,48 +42,45 @@ class JobManager {
   // 状态流控制器缓存 (用于 watch)
   final Map<String, StreamController<RunResult>> _controllers = {};
 
-  JobManager({CodeRunner? runner, this.concurrencyLimit = 2})
-    : runner = runner ?? VoidRunner(),
-      assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
-
-  /// 在运行时替换 runner，注意：仅对尚未安排的任务生效
-  void setRunner(CodeRunner newRunner) {
-    runner = newRunner;
-  }
+  JobManager({this.concurrencyLimit = 2})
+    : assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
 
   /// 提交任务，返回任务 ID
   String submit({
+    required RunnerProfile profile, // 传入配置档案
+    required Map<String, dynamic> dynamicValues, // 传入运行页填写的动态值
     required String source,
     required String inputPath,
-    Duration? timeLimit,
-    int? memoryLimitBytes,
-    Map<String, String> args = const {},
   }) {
-    final id = _uuid.v7();
+    // 1. 合并配置: Static (Settings) + Dynamic (Run Page)
+    final mergedConfig = {...profile.staticConfig, ...dynamicValues};
 
-    // 1. 初始化状态：Pending
+    final request = RunRequest(
+      source: source,
+      inputPath: inputPath,
+      base: profile.base,
+      config: mergedConfig,
+    );
+
+    // 2. 获取对应的执行器
+    final runner = _runnerRegistry[profile.type];
+    if (runner == null) throw Exception("Unknown runner type: ${profile.type}");
+
+    // 3. 创建任务 ID
+    final id = _uuid.v4();
+
+    // 初始化状态：Pending
     _updateStatus(id, RunResult(.pending, -1, '', ''));
 
-    // 捕获提交时的 runner，使已安排的任务保持使用提交时的 runner
-    final CodeRunner capturedRunner = runner;
-
-    // 2. 封装任务逻辑（闭包中使用 capturedRunner）
+    // 4. 封装任务逻辑
     final job = _QueuedJob(
       id: id,
       task: () async {
-        await _executeJob(
-          id,
-          source,
-          inputPath,
-          timeLimit,
-          memoryLimitBytes,
-          args,
-          runnerUsed: capturedRunner,
-        );
+        await _executeJob(id, runner, request);
       },
     );
 
-    // 3. 调度
+    // 5. 调度
     if (_currentRunning < concurrencyLimit) {
       _runJob(job);
     } else {
@@ -111,40 +112,17 @@ class JobManager {
   /// 内部：执行核心逻辑
   Future<void> _executeJob(
     String id,
-    String source,
-    String inputPath,
-    Duration? timeLimit,
-    int? mem,
-    Map<String, String> args, {
-    CodeRunner? runnerUsed, // 可选：由提交时捕获的 runner 覆盖
-  }) async {
-    final usedRunner = runnerUsed ?? runner;
-
+    CodeRunner runner,
+    RunRequest request,
+  ) async {
     // 1. 更新状态：Running
     // 只有真正开始执行时才变为 Running
     _updateStatus(id, RunResult(.running, -1, '', ''));
 
     StreamSubscription<RunResult>? sub;
     try {
-      // 2. 调用底层 Runner（使用 usedRunner），得到状态流
-      final stream = usedRunner.run(
-        source: source,
-        inputPath: inputPath,
-        timeLimit: timeLimit,
-        memoryLimitBytes: mem,
-        args: args,
-        onProcess: (proc) {
-          // 如果任务在启动瞬间(进入run方法但还没返回Process时)已经被取消
-          // 此时 pool 里的状态应该已经被 set 成了 canceled (这里用 internalError 模拟)
-          // 那么我们需要直接杀死这个刚诞生的进程
-          if (_pool[id]?.stat == .canceled &&
-              _pool[id]?.stderr == 'Canceled (Queue)') {
-            proc.kill(ProcessSignal.sigkill);
-          } else {
-            _activeProcesses[id] = proc;
-          }
-        },
-      );
+      // 2. 调用底层 Runner，得到状态流
+      final stream = runner.run(request);
 
       // 3. 订阅流，实时推送状态
       final completer = Completer<void>();
@@ -173,33 +151,34 @@ class JobManager {
         _updateStatus(id, RunResult(.internalError, -1, '', e.toString()));
       }
     } finally {
-      // 清理订阅与进程引用
+      // 清理订阅
       await sub?.cancel();
-      _activeProcesses.remove(id);
     }
   }
 
-  /// 取消任务
-  void cancel(String id) {
-    // 情况 A: 任务还在排队
-    int lenBefore = _queue.length;
-    // 从队列中移除任务
-    _queue.removeWhere((job) => job.id == id);
+  /// 取消所有任务
+  Future<void> cancelAll() async {
+    // 1. 清空等待队列
+    _queue.clear();
 
-    if (_queue.length < lenBefore) {
-      // 说明成功从队列移除
-      _updateStatus(id, RunResult(.canceled, -1, '', 'Canceled (Queue)'));
-      return;
+    // 2. 调用所有 Runner 的 cancelAll
+    for (var runner in _runnerRegistry.values) {
+      try {
+        await runner.cancelAll();
+      } catch (_) {
+        // 忽略未实现的 Runner
+      }
     }
 
-    // 情况 B: 任务正在运行
-    if (_activeProcesses.containsKey(id)) {
-      _activeProcesses[id]?.kill(ProcessSignal.sigkill);
-      _activeProcesses.remove(id);
-      _updateStatus(id, RunResult(.canceled, -1, '', 'Canceled (Running)'));
-    }
+    // 3. 将所有未完成的任务标记为 Canceled
+    // 注意：这里只是更新状态，具体的进程终止由 runner.cancelAll() 负责
+    final activeIds = _pool.keys
+        .where((id) => !(_pool[id]?.stat.isFinished ?? true))
+        .toList();
 
-    // 情况 C: 任务已经结束或 ID 不存在 -> 无需操作
+    for (var id in activeIds) {
+      _updateStatus(id, RunResult(.canceled, -1, '', 'Canceled All'));
+    }
   }
 
   /// 获取当前状态快照
@@ -250,5 +229,10 @@ class JobManager {
         }
       }
     }
+  }
+
+  // TODO: 检查是否可以安全清空
+  void clearAllHistory() {
+    _pool.clear();
   }
 }

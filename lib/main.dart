@@ -65,7 +65,7 @@ void main() async {
   };
 
   // 初始化 JobManager （全局单例）
-  final jobManager = JobManager(runner: null);
+  final jobManager = JobManager();
 
   runApp(
     MultiProvider(

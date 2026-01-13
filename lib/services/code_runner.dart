@@ -1,240 +1,40 @@
-﻿// code_runner.dart
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
-import 'dart:math';
-import 'dart:typed_data';
+﻿import 'dart:async';
 import 'package:clear_judge/models/run_result.dart';
-import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
-import 'package:uuid/uuid.dart';
+import 'package:clear_judge/models/runner_defs.dart';
 
-const _uuid = Uuid();
+/// 封装运行请求的参数
+class RunRequest {
+  /// 源代码内容或路径
+  final String source;
 
-/// 纯粹的执行器接口
-/// 职责：只负责单次运行代码，不关心并发、ID或状态存储
-abstract class CodeRunner {
-  /// 运行代码
-  /// [onProcess]: 可选回调，用于将底层 Process 暴露给调用者（以便取消）
-  Stream<RunResult> run({
-    required String source,
-    required String inputPath,
-    Duration? timeLimit,
-    int? memoryLimitBytes,
-    Map<String, String> args = const {},
-    void Function(Process process)? onProcess,
+  /// 输入文件路径
+  final String inputPath;
+
+  /// 可执行 或 URL
+  final String base;
+
+  /// 合并后的所有配置 (Static + Dynamic)
+  final Map<String, dynamic> config;
+
+  RunRequest({
+    required this.source,
+    required this.inputPath,
+    required this.base,
+    required this.config,
   });
 }
 
-/// 运行外部命令，并设置超时及流处理的辅助函数
-Future<RunResult> executeCommandWithInput(
-  String executable,
-  List<String> arguments,
-  Uint8List input, {
-  Duration? timeout,
-  void Function(Process process)? onProcess,
-}) async {
-  final Process process = await Process.start(
-    executable,
-    arguments,
-    runInShell: true,
-  );
+/// 执行器接口
+abstract class CodeRunner {
+  /// 检查指定的运行环境是否可用
+  Future<bool> checkBaseAvailable(String base);
 
-  // 立即回调，把 process 交出去
-  if (onProcess != null) {
-    onProcess(process);
-  }
+  /// 获取可配置字段列表
+  Future<List<RunnerField>> getConfigurableFields({String? base});
 
-  // 1. 塞入数据并关闭 stdin
-  // 注意：如果 input 非常大，建议使用 addStream 并在之前捕获错误，这里简化处理
-  process.stdin.add(input);
-  await process.stdin.close();
+  /// 运行代码
+  Stream<RunResult> run(RunRequest request);
 
-  // 2. 异步捕获 stdout 和 stderr
-  final Future<String> stdoutFuture = process.stdout
-      .transform(utf8.decoder)
-      .join();
-  final Future<String> stderrFuture = process.stderr
-      .transform(utf8.decoder)
-      .join();
-
-  // 3. 整合所有等待任务
-  final allFutures = Future.wait([
-    stdoutFuture,
-    stderrFuture,
-    process.exitCode,
-  ]);
-
-  try {
-    // 记录开始时间
-    final startTime = DateTime.now();
-
-    // 使用 timeout() 设置超时限制
-    // 注意：这里的 timeout 是针对整个执行过程的
-    final List<dynamic> results = await allFutures.timeout(
-      timeout ?? const Duration(minutes: 5),
-      onTimeout: () {
-        // 超时时，尝试杀死进程（使用 SIGKILL）
-        process.kill(ProcessSignal.sigkill);
-        throw TimeoutException(
-          'Command execution timed out after ${(timeout ?? const Duration(minutes: 5)).inSeconds} seconds.',
-        );
-      },
-    );
-
-    final String stdout = results[0] as String;
-    final String stderr = results[1] as String;
-    final int exitCode = results[2] as int;
-
-    return RunResult(
-      exitCode == 0 ? .success : .failed,
-      exitCode,
-      stdout,
-      stderr,
-      timeUsed: DateTime.now().difference(startTime),
-    );
-  } on TimeoutException catch (_) {
-    // 返回超时状态
-    return RunResult(
-      .timeout,
-      137,
-      '',
-      'Execution timed out',
-      timeUsed: timeout,
-    );
-  } catch (e) {
-    // 其他未捕获异常
-    return RunResult(.internalError, -1, '', e.toString());
-  }
-}
-
-/// 空执行器，始终返回内部错误
-class VoidRunner extends CodeRunner {
-  @override
-  Stream<RunResult> run({
-    required String source,
-    required String inputPath,
-    Duration? timeLimit,
-    int? memoryLimitBytes,
-    Map<String, String> args = const {},
-    void Function(Process process)? onProcess,
-  }) async* {
-    yield RunResult(.internalError, -1, '', 'VoidRunner cannot execute code.');
-  }
-}
-
-/// 本地执行器
-/// 负责进行宏替换并调用本地系统命令
-class LocalRunner extends CodeRunner {
-  final String executable;
-  final String argumentsString;
-
-  LocalRunner({required this.executable, required this.argumentsString});
-
-  /// 宏替换逻辑
-  String macroReplacement(String args, String source) {
-    final Map<String, String> randomCache = {};
-
-    // 匹配 $Source$ 或 $Random$ 或 $Random1~9$
-    final RegExp macroRegExp = RegExp(r'\$(Source|Random[1-9]?)\$');
-
-    return args.replaceAllMapped(macroRegExp, (Match match) {
-      final String macro = match.group(0)!;
-
-      // 1. 处理 $Source$
-      if (macro == r'$Source$') {
-        return source;
-      }
-
-      // 2. 处理 $Random$ 系列
-      if (!randomCache.containsKey(macro)) {
-        randomCache[macro] = _uuid.v4();
-      }
-
-      return randomCache[macro]!;
-    });
-  }
-
-  @override
-  Stream<RunResult> run({
-    required String source,
-    required String inputPath,
-    Duration? timeLimit,
-    int? memoryLimitBytes,
-    Map<String, String> args = const {},
-    void Function(Process process)? onProcess,
-  }) async* {
-    // 1. 立刻返回一个“正在等待/运行”的状态，供上层显示（waiting）
-    yield RunResult(.running, -1, '', '');
-
-    Uint8List inputBytes;
-    try {
-      inputBytes = await File(inputPath).readAsBytes();
-    } catch (e) {
-      yield RunResult(.internalError, -1, '', 'Failed to read input file: $e');
-      return;
-    }
-
-    try {
-      // 2. 进行宏替换并拆分参数
-      final replaced = macroReplacement(argumentsString, source);
-      final argList = cmdsplit.split(replaced);
-
-      // 3. 调用已有的 executeCommandWithInput（保持不变），等待最终结果并 yield
-      final finalResult = await executeCommandWithInput(
-        // 如果 executable 是 $Source$，则替换为 source，用于执行exe或bash脚本等。
-        (executable == r'$Source$') ? source : executable,
-        argList,
-        inputBytes,
-        timeout: timeLimit,
-        onProcess: onProcess,
-      );
-
-      yield finalResult;
-    } catch (e) {
-      // 发生异常时发出 internalError 并结束流
-      yield RunResult(.internalError, -1, '', e.toString());
-    }
-  }
-}
-
-/// 模拟执行器，用于测试
-class MockRunner extends CodeRunner {
-  @override
-  Stream<RunResult> run({
-    required String source,
-    required String inputPath,
-    Duration? timeLimit,
-    int? memoryLimitBytes,
-    Map<String, String> args = const {},
-    void Function(Process process)? onProcess,
-  }) async* {
-    yield RunResult(.pending, -1, '', '');
-    await Future.delayed(Duration(milliseconds: Random().nextInt(2000) + 1000));
-    yield RunResult(.running, -1, '', '');
-    await Future.delayed(Duration(milliseconds: Random().nextInt(2000) + 1000));
-    switch (Random().nextInt(4)) {
-      case 0:
-        yield RunResult(
-          .success,
-          0,
-          'Mock output for input file:\n$inputPath',
-          '',
-        );
-        break;
-      case 1:
-        yield RunResult(
-          .failed,
-          1,
-          'Partial output for input file:\n$inputPath',
-          'Mock error message',
-        );
-        break;
-      case 2:
-        yield RunResult(.timeout, 137, '', 'Execution timed out');
-        break;
-      case 3:
-        yield RunResult(.internalError, -1, '', 'Mock internal error occurred');
-        break;
-    }
-  }
+  /// 取消所有正在运行的任务
+  Future<void> cancelAll();
 }
