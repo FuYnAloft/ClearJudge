@@ -44,6 +44,16 @@ class RunnerField {
     this.options = const ["missing_options"],
     this.numberRange = const NumberRange(0, 10, 1),
   });
+
+  /// 获取一个非空的默认值，未设置时根据类型返回合理的默认值
+  dynamic get defaultValueNotNull =>
+      defaultValue ??
+      switch (type) {
+        FieldType.text || FieldType.password => '',
+        FieldType.number => numberRange.min,
+        FieldType.bool => false,
+        FieldType.select => 0,
+      };
 }
 
 /// 运行器配置档案（存储在磁盘上的“预设”），会被[GlobalProfileProvider]持有。
