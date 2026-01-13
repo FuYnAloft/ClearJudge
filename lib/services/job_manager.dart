@@ -26,8 +26,8 @@ class _QueuedJob {
 class JobManager {
   // 注册所有可用的 Runner 实现
   final Map<RunnerType, CodeRunner> _runnerRegistry = {
-    RunnerType.local: LocalRunner(),
-    RunnerType.remote: RemoteRunner(),
+    .local: LocalRunner(),
+    .remote: RemoteRunner(),
   };
 
   final int concurrencyLimit;
@@ -44,6 +44,12 @@ class JobManager {
 
   JobManager({this.concurrencyLimit = 2})
     : assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
+
+  CodeRunner getRunner(RunnerType type) {
+    final runner = _runnerRegistry[type];
+    if (runner == null) throw Exception("Unknown runner type: $type");
+    return runner;
+  }
 
   /// 提交任务，返回任务 ID
   String submit({

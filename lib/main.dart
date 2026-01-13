@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:clear_judge/providers/global_settings_provider.dart';
+import 'package:clear_judge/providers/run_config_provider.dart';
 import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -81,6 +82,9 @@ void main() async {
         ChangeNotifierProvider(create: (_) => SourceProvider()),
         ChangeNotifierProvider(create: (_) => TestCasesProvider()),
         ChangeNotifierProvider.value(value: globalSettingsProvider),
+        ChangeNotifierProvider(
+          create: (_) => RunConfigProvider(globalSettingsProvider, jobManager),
+        ),
       ],
       child: const MyApp(),
     ),
