@@ -10,7 +10,7 @@ class RunResult extends Equatable {
   final Duration? timeUsed;
   final int? memoryUsedBytes;
 
-  RunResult(
+  const RunResult(
     this.stat,
     this.exitCode,
     this.stdout,

@@ -11,7 +11,7 @@ class FileParseResult extends Equatable {
   final String name;
   final TestCaseFileType type;
 
-  FileParseResult(this.name, this.type);
+  const FileParseResult(this.name, this.type);
 
   @override
   List<Object?> get props => [name, type];
