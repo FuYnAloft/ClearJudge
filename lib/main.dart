@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:clear_judge/providers/global_settings_provider.dart';
 import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -67,6 +68,9 @@ void main() async {
   // 初始化 JobManager （全局单例）
   final jobManager = JobManager();
 
+  final globalSettingsProvider = GlobalSettingsProvider();
+  await globalSettingsProvider.loadFromFile();
+
   runApp(
     MultiProvider(
       providers: [
@@ -76,6 +80,7 @@ void main() async {
         // 2. 全局状态管理
         ChangeNotifierProvider(create: (_) => SourceProvider()),
         ChangeNotifierProvider(create: (_) => TestCasesProvider()),
+        ChangeNotifierProvider.value(value: globalSettingsProvider),
       ],
       child: const MyApp(),
     ),
