@@ -26,6 +26,8 @@ class RunConfigProvider extends ChangeNotifier {
     }
   }
 
+  List<RunnerProfile> get availableProfiles => _settingsProvider.profiles;
+
   RunnerProfile? get selectedProfile {
     if (_selectedProfileId == null) return null;
     return _settingsProvider.profiles.cast<RunnerProfile?>().firstWhere(
