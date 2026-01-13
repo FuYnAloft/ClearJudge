@@ -1,6 +1,8 @@
-﻿import 'run_status.dart';
+﻿import 'package:equatable/equatable.dart';
 
-class RunResult {
+import 'run_status.dart';
+
+class RunResult extends Equatable {
   final RunStatus stat;
   final int exitCode;
   final String stdout;
@@ -23,23 +25,12 @@ class RunResult {
   }
 
   @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is RunResult &&
-          runtimeType == other.runtimeType &&
-          stat == other.stat &&
-          exitCode == other.exitCode &&
-          stdout == other.stdout &&
-          stderr == other.stderr &&
-          timeUsed == other.timeUsed &&
-          memoryUsedBytes == other.memoryUsedBytes;
-
-  @override
-  int get hashCode =>
-      stat.hashCode ^
-      exitCode.hashCode ^
-      stdout.hashCode ^
-      stderr.hashCode ^
-      timeUsed.hashCode ^
-      memoryUsedBytes.hashCode;
+  List<Object?> get props => [
+    stat,
+    exitCode,
+    stdout,
+    stderr,
+    timeUsed,
+    memoryUsedBytes,
+  ];
 }
