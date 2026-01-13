@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -14,7 +15,9 @@ import 'providers/test_cases_provider.dart';
 import 'services/job_manager.dart';
 
 void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized(); // 确保 Flutter 绑定已初始化
+
+  CacheManager.init(); // 初始化缓存管理器
 
   if (Platform.isAndroid || Platform.isIOS) {
     // 设置状态栏背景透明

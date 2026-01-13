@@ -2,7 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart' show getTemporaryDirectory;
+import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:convert' show utf8;
 
@@ -61,11 +61,11 @@ class SourceProvider extends ChangeNotifier {
   Future<void> saveToTempFile() async {
     if (!isTemp || fileContent == null) return;
 
-    final tempDir = await getTemporaryDirectory();
-    final tempFilePath = p.join(tempDir.path, fileName);
-    final tempFile = File(tempFilePath);
-    await tempFile.writeAsBytes(fileContent!);
-    _filePath = tempFilePath;
+    final cacheDir = CacheManager.cacheDir;
+    final cacheFilePath = p.join(cacheDir.path, fileName);
+    final cacheFile = File(cacheFilePath);
+    await cacheFile.writeAsBytes(fileContent!);
+    _filePath = cacheFilePath;
     notifyListeners();
   }
 

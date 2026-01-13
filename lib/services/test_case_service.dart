@@ -3,7 +3,7 @@ import 'package:equatable/equatable.dart';
 import 'package:path/path.dart' as p;
 import 'package:archive/archive_io.dart';
 import 'package:uuid/uuid.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:clear_judge/utils/cache_manager.dart';
 
 enum TestCaseFileType { input, output, unknown }
 
@@ -57,9 +57,9 @@ class TestCaseService {
       final archive = ZipDecoder().decodeBytes(bytes);
 
       // 2. 准备临时目录
-      final tempDir = await getTemporaryDirectory();
+      final cacheDir = CacheManager.cacheDir;
       final sessionDir = Directory(
-        p.join(tempDir.path, 'clear_judge', 'judge_cases_${_uuid.v4()}'),
+        p.join(cacheDir.path, 'unzip', 'judge_cases_${_uuid.v4()}'),
       );
       await sessionDir.create(recursive: true);
 
