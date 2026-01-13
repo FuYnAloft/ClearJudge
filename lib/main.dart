@@ -15,6 +15,7 @@ import 'pages/home_page.dart';
 import 'providers/source_provider.dart';
 import 'providers/test_cases_provider.dart';
 import 'services/job_manager.dart';
+import 'widgets/custom_error_widget.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized(); // 确保 Flutter 绑定已初始化
@@ -64,6 +65,11 @@ void main() async {
 
     // 其他错误则调用默认处理（仍然打印到控制台）
     FlutterError.presentError(details);
+  };
+
+  // 自定义错误界面
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return CustomErrorWidget(errorMessage: details.exception.toString());
   };
 
   // 初始化 JobManager （全局单例）
