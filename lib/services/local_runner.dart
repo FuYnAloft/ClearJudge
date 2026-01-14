@@ -33,12 +33,18 @@ Future<RunResult> executeCommandWithInput(
   await process.stdin.close();
 
   // 2. 异步捕获 stdout 和 stderr
-  final Future<String> stdoutFuture = process.stdout
-      .transform(utf8.decoder)
-      .join();
-  final Future<String> stderrFuture = process.stderr
-      .transform(utf8.decoder)
-      .join();
+  final Future<Uint8List> stdoutFuture = process.stdout
+      .fold<List<int>>(
+        <int>[],
+        (previous, element) => previous..addAll(element),
+      )
+      .then((bytes) => Uint8List.fromList(bytes));
+  final Future<Uint8List> stderrFuture = process.stderr
+      .fold<List<int>>(
+        <int>[],
+        (previous, element) => previous..addAll(element),
+      )
+      .then((bytes) => Uint8List.fromList(bytes));
 
   // 3. 整合所有等待任务
   final allFutures = Future.wait([
@@ -64,8 +70,8 @@ Future<RunResult> executeCommandWithInput(
       },
     );
 
-    final String stdout = results[0] as String;
-    final String stderr = results[1] as String;
+    final Uint8List stdout = results[0] as Uint8List;
+    final Uint8List stderr = results[1] as Uint8List;
     final int exitCode = results[2] as int;
 
     return RunResult(
@@ -80,13 +86,18 @@ Future<RunResult> executeCommandWithInput(
     return RunResult(
       .timeout,
       137,
-      '',
-      'Execution timed out',
+      Uint8List(0),
+      utf8.encode('Execution timed out'),
       timeUsed: timeout,
     );
   } catch (e) {
     // 其他未捕获异常
-    return RunResult(.internalError, -1, '', e.toString());
+    return RunResult(
+      .internalError,
+      -1,
+      Uint8List(0),
+      utf8.encode(e.toString()),
+    );
   }
 }
 
@@ -171,13 +182,18 @@ class LocalRunner extends CodeRunner {
     final Duration timeLimit = Duration(milliseconds: timeLimitMs);
 
     // 返回开始运行
-    yield RunResult(.running, -1, '', '');
+    yield RunResult(.running, -1, Uint8List(0), Uint8List(0));
 
     Uint8List inputBytes;
     try {
       inputBytes = await File(inputPath).readAsBytes();
     } catch (e) {
-      yield RunResult(.internalError, -1, '', 'Failed to read input file: $e');
+      yield RunResult(
+        .internalError,
+        -1,
+        Uint8List(0),
+        utf8.encode('Failed to read input file: $e'),
+      );
       return;
     }
 
@@ -208,7 +224,12 @@ class LocalRunner extends CodeRunner {
       yield finalResult;
     } catch (e) {
       // 发生异常时发出 internalError 并结束流
-      yield RunResult(.internalError, -1, '', e.toString());
+      yield RunResult(
+        .internalError,
+        -1,
+        Uint8List(0),
+        utf8.encode(e.toString()),
+      );
       return;
     }
   }

@@ -1,5 +1,7 @@
 ﻿import 'dart:async';
 import 'dart:collection';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:clear_judge/models/run_result.dart';
 import 'package:clear_judge/models/runner_defs.dart';
@@ -76,7 +78,7 @@ class JobManager {
     final id = _uuid.v4();
 
     // 初始化状态：Pending
-    _updateStatus(id, RunResult(.pending, -1, '', ''));
+    _updateStatus(id, RunResult(.pending, -1, Uint8List(0), Uint8List(0)));
 
     // 4. 封装任务逻辑
     final job = _QueuedJob(
@@ -123,7 +125,7 @@ class JobManager {
   ) async {
     // 1. 更新状态：Running
     // 只有真正开始执行时才变为 Running
-    _updateStatus(id, RunResult(.running, -1, '', ''));
+    _updateStatus(id, RunResult(.running, -1, Uint8List(0), Uint8List(0)));
 
     StreamSubscription<RunResult>? sub;
     try {
@@ -141,7 +143,15 @@ class JobManager {
         },
         onError: (e) {
           if (!(_pool[id]?.stat.isFinished ?? false)) {
-            _updateStatus(id, RunResult(.internalError, -1, '', e.toString()));
+            _updateStatus(
+              id,
+              RunResult(
+                .internalError,
+                -1,
+                Uint8List(0),
+                utf8.encode(e.toString()),
+              ),
+            );
           }
         },
         onDone: () {
@@ -154,7 +164,15 @@ class JobManager {
     } catch (e) {
       // 捕获订阅/流相关异常
       if (!(_pool[id]?.stat.isFinished ?? false)) {
-        _updateStatus(id, RunResult(.internalError, -1, '', e.toString()));
+        _updateStatus(
+          id,
+          RunResult(
+            .internalError,
+            -1,
+            Uint8List(0),
+            utf8.encode(e.toString()),
+          ),
+        );
       }
     } finally {
       // 清理订阅
@@ -183,13 +201,22 @@ class JobManager {
         .toList();
 
     for (var id in activeIds) {
-      _updateStatus(id, RunResult(.canceled, -1, '', 'Canceled All'));
+      _updateStatus(
+        id,
+        RunResult(.canceled, -1, Uint8List(0), utf8.encode('Canceled All')),
+      );
     }
   }
 
   /// 获取当前状态快照
   RunResult fetch(String id) {
-    return _pool[id] ?? RunResult(.internalError, -1, '', 'ID not found');
+    return _pool[id] ??
+        RunResult(
+          .internalError,
+          -1,
+          Uint8List(0),
+          utf8.encode('ID not found'),
+        );
   }
 
   /// 监控任务流
