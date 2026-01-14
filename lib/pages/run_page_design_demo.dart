@@ -3,6 +3,7 @@ import 'package:clear_judge/providers/run_config_provider.dart';
 import 'package:clear_judge/providers/source_provider.dart';
 import 'package:clear_judge/providers/test_cases_provider.dart';
 import 'package:clear_judge/widgets/control_card.dart';
+import 'package:clear_judge/widgets/provider_action.dart';
 import 'package:clear_judge/widgets/runner_config_form.dart';
 import 'package:flutter/material.dart';
 
@@ -39,6 +40,24 @@ class RunPageDesignDemo extends StatelessWidget {
                     child: ControlCard(
                       title: 'Source Code',
                       icon: Icons.code,
+                      actions: [
+                        ProviderAction<SourceProvider, bool>(
+                          selector: (provider) => provider.hasContent,
+                          builder: (context, hasContent, notifier) {
+                            return hasContent
+                                ? IconButton(
+                                    padding: .zero,
+                                    onPressed: notifier.clear,
+                                    icon: const Icon(
+                                      Icons.delete_outlined,
+                                      size: 20,
+                                    ),
+                                    tooltip: "Clear Source",
+                                  )
+                                : SizedBox.shrink();
+                          },
+                        ),
+                      ],
                       child: SourceSelectCard(),
                     ),
                   ),
@@ -130,39 +149,42 @@ class TestCasesFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasCases = context.select<TestCasesProvider, bool>(
-      (provider) =>
+    return ProviderAction<TestCasesProvider, bool>(
+      selector: (provider) =>
           provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      color: colorScheme.surfaceContainerHigh,
-      child: Row(
-        children: [
-          Expanded(
-            child: TextButton.icon(
-              onPressed: () => context.read<TestCasesProvider>().pickFiles(),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text("Add"),
-              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            ),
-          ),
-          if (hasCases) ...[
-            const VerticalDivider(width: 8, indent: 4, endIndent: 4),
-            IconButton(
-              onPressed: () => context.read<TestCasesProvider>().clear(),
-              icon: const Icon(Icons.delete_outline, size: 18),
-              tooltip: "Clear All",
-              style: IconButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                foregroundColor: colorScheme.error,
+      builder: (context, hasCases, notifier) {
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          color: colorScheme.surfaceContainerHigh,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => notifier.pickFiles(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text("Add"),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
               ),
-            ),
-          ],
-        ],
-      ),
+              if (hasCases) ...[
+                const VerticalDivider(width: 8, indent: 4, endIndent: 4),
+                IconButton(
+                  onPressed: () => notifier.clear(),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  tooltip: "Clear All",
+                  style: IconButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: colorScheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -346,17 +368,6 @@ class SourceSelectCard extends StatelessWidget {
                       ),
                     ),
                   ],
-                ),
-              ),
-
-              // 右上角清除按钮
-              Positioned(
-                top: 8,
-                right: 8,
-                child: IconButton.filledTonal(
-                  onPressed: () => provider.clear(),
-                  icon: const Icon(Icons.close, size: 18),
-                  tooltip: "Clear file",
                 ),
               ),
 
