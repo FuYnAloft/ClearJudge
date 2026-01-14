@@ -107,14 +107,38 @@ class _FieldSetterWidgetState extends State<FieldSetterWidget> {
 
     final min = widget.field.numberRange.min.toDouble();
     final max = widget.field.numberRange.max.toDouble();
+    final step = widget.field.numberRange.step;
 
-    // 计算divisions (刻度数量)，如果 step 为 null 则为连续滑块
-    int? divisions;
-    if (widget.field.numberRange.step != null &&
-        widget.field.numberRange.step! > 0) {
-      divisions = ((max - min) / widget.field.numberRange.step!.toDouble())
-          .round();
+    // 判断是否应该以整数处理
+    final bool isTypeInt =
+        widget.field.numberRange.min is int &&
+        widget.field.numberRange.max is int &&
+        widget.field.defaultValue is int &&
+        (step == null || step is int);
+
+    // 确定小数位数：尝试从 step 计算精度，最大 5 位
+    int fractionDigits = 0;
+    if (!isTypeInt && step != null) {
+      for (int i = 1; i <= 5; i++) {
+        fractionDigits = i;
+        if ((step - double.parse(step.toStringAsFixed(i))).abs() < 1e-10) {
+          break;
+        }
+      }
+    } else if (!isTypeInt) {
+      fractionDigits = 2; // 默认两位
     }
+
+    // 计算divisions (刻度数量)
+    int? divisions;
+    if (step != null && step > 0) {
+      divisions = ((max - min) / step.toDouble()).round();
+    }
+
+    // 处理显示用的字符串
+    String displayValue = isTypeInt
+        ? val.round().toString()
+        : val.toStringAsFixed(fractionDigits);
 
     return InputDecorator(
       decoration: InputDecoration(
@@ -133,14 +157,16 @@ class _FieldSetterWidgetState extends State<FieldSetterWidget> {
                   min: min,
                   max: max,
                   divisions: divisions,
-                  label: val.toString(), // 拖动时显示的气泡
+                  label: displayValue, // 拖动时显示的气泡
                   onChanged: (newValue) {
-                    // Slider 变化时直接更新 Provider
-                    num finalValue = newValue;
-                    // 如果原本是 int，尝试转回 int
-                    if (widget.field.numberRange.step is int ||
-                        widget.field.defaultValue is int) {
+                    num finalValue;
+                    if (isTypeInt) {
                       finalValue = newValue.round();
+                    } else {
+                      // 根据计算出的精度进行四舍五入
+                      finalValue = double.parse(
+                        newValue.toStringAsFixed(fractionDigits),
+                      );
                     }
                     context.read<RunConfigProvider>().updateField(
                       widget.field.key,
@@ -149,10 +175,20 @@ class _FieldSetterWidgetState extends State<FieldSetterWidget> {
                   },
                 ),
               ),
-              // 在尾部显示当前数值
-              Text(
-                val.toString(),
-                style: const TextStyle(fontWeight: FontWeight.bold),
+              // 在尾部显示当前数值：缩小宽度
+              SizedBox(
+                width: 42, // 减小宽度
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    displayValue,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
