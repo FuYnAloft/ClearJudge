@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -21,7 +22,8 @@ import 'widgets/custom_error_widget.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized(); // 确保 Flutter 绑定已初始化
 
-  CacheManager.init(); // 初始化缓存管理器
+  await CacheManager.init(); // 初始化缓存管理器
+  unawaited(CacheManager.clearAll()); // 异步清理缓存
 
   if (Platform.isAndroid || Platform.isIOS) {
     // 设置状态栏背景透明

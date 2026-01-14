@@ -2,6 +2,8 @@
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
+import 'log.dart';
+
 class CacheManager {
   static late final Directory cacheDir;
   static late final Directory tempDir;
@@ -22,6 +24,21 @@ class CacheManager {
     }
   }
 
-  // TODO: 实现清理逻辑
-  static Future<void> clearAll() async => throw UnimplementedError();
+  static Future<void> clearAll() async {
+    try {
+      Log.i('Starting to clear cache and temp directories.');
+      if (await cacheDir.exists()) {
+        await cacheDir.delete(recursive: true);
+      }
+      if (await tempDir.exists()) {
+        await tempDir.delete(recursive: true);
+      }
+      await init(); // 重新创建目录
+    } catch (e) {
+      // 处理错误
+      Log.e('Error clearing cache: $e');
+      return;
+    }
+    Log.i('Cache and temp directories cleared successfully.');
+  }
 }
