@@ -101,6 +101,19 @@ Future<RunResult> executeCommandWithInput(
   }
 }
 
+List<String> _splitCommandLine(String commandLine) {
+  return cmdsplit
+      .split(commandLine)
+      .map(
+        (part) =>
+            (part.length >= 2 && part.startsWith('"') && part.endsWith('"'))
+            ? part.substring(1, part.length - 1)
+            : part,
+      )
+      .where((part) => part.isNotEmpty)
+      .toList();
+}
+
 /// 本地执行器
 /// 负责进行宏替换并调用本地系统命令
 class LocalRunner extends CodeRunner {
@@ -201,8 +214,8 @@ class LocalRunner extends CodeRunner {
       // 进行宏替换并拆分参数
 
       final replacedExecutable = macroReplace(executable, source);
-      final repacesedArgs = macroReplace(argumentsString, source, extraArgs);
-      final argList = cmdsplit.split(repacesedArgs);
+      final replacesedArgs = macroReplace(argumentsString, source, extraArgs);
+      final argList = _splitCommandLine(replacesedArgs);
       final workingDirectory = p.join(
         CacheManager.cachePath,
         'local_runner_workdir',
