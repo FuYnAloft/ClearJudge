@@ -2,6 +2,7 @@
 import 'package:clear_judge/providers/run_config_provider.dart';
 import 'package:clear_judge/providers/source_provider.dart';
 import 'package:clear_judge/providers/test_cases_provider.dart';
+import 'package:clear_judge/widgets/control_card.dart';
 import 'package:clear_judge/widgets/runner_config_form.dart';
 import 'package:flutter/material.dart';
 
@@ -35,7 +36,7 @@ class RunPageDesignDemo extends StatelessWidget {
                   // 1.1 Source Code (占 3 份宽)
                   Expanded(
                     flex: 3,
-                    child: _ControlCard(
+                    child: ControlCard(
                       title: 'Source Code',
                       icon: Icons.code,
                       child: SourceSelectCard(),
@@ -45,7 +46,7 @@ class RunPageDesignDemo extends StatelessWidget {
                   // 1.2 Test Cases (占 2 份宽)
                   Expanded(
                     flex: 2,
-                    child: _ControlCard(
+                    child: ControlCard(
                       title: 'Test Data',
                       icon: Icons.folder_zip_outlined,
                       child: TestCaseSelectCard(),
@@ -55,7 +56,7 @@ class RunPageDesignDemo extends StatelessWidget {
                   // 1.3 Configuration (占 2 份宽)
                   Expanded(
                     flex: 2,
-                    child: _ControlCard(
+                    child: ControlCard(
                       title: 'Runner Config',
                       icon: Icons.tune,
                       child: RunnerConfigForm(),
@@ -215,59 +216,6 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
     return oldDelegate != this;
-  }
-}
-
-// --- 通用组件：控制面板卡片 ---
-class _ControlCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Widget child;
-
-  const _ControlCard({
-    required this.title,
-    required this.icon,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 0, // 专业软件推荐扁平化
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: colorScheme.outlineVariant), // 细边框
-      ),
-      color: colorScheme.surface, // 保持与背景一致或稍微亮一点
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Card Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: Row(
-              children: [
-                Icon(icon, size: 18, color: colorScheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  title.toUpperCase(),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          // Card Body
-          Expanded(child: child),
-        ],
-      ),
-    );
   }
 }
 

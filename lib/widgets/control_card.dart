@@ -1,0 +1,93 @@
+﻿import 'package:flutter/material.dart';
+
+class ControlCard extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Widget child;
+
+  // 新增参数
+  final List<Widget> actions; // 标题栏右侧组件
+  final Widget? footer; // 底部组件
+  final double headerHeight; // 标题栏高度
+  final double footerHeight; // 底部高度
+
+  const ControlCard({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.child,
+    this.actions = const [],
+    this.footer,
+    this.headerHeight = 48.0,
+    this.footerHeight = 40.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
+      color: colorScheme.surface,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // --- Header ---
+          SizedBox(
+            height: headerHeight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: colorScheme.primary),
+                  const SizedBox(width: 8),
+                  // 标题区域：占满剩余空间，支持省略号
+                  Expanded(
+                    child: Text(
+                      title.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  // Actions 区域
+                  if (actions.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Row(mainAxisSize: MainAxisSize.min, children: actions),
+                  ],
+                ],
+              ),
+            ),
+          ),
+
+          const Divider(height: 1),
+
+          // --- Body ---
+          Expanded(child: child),
+
+          // --- Footer ---
+          if (footer != null) ...[
+            const Divider(height: 1),
+            Container(
+              height: footerHeight,
+              alignment: Alignment.centerLeft,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: footer,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
