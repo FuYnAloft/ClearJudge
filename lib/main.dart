@@ -1,8 +1,5 @@
 import 'dart:io' show Platform;
 
-import 'package:clear_judge/providers/global_settings_provider.dart';
-import 'package:clear_judge/providers/run_config_provider.dart';
-import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -14,6 +11,10 @@ import 'generated/l10n.dart';
 import 'pages/home_page.dart';
 import 'providers/source_provider.dart';
 import 'providers/test_cases_provider.dart';
+import 'providers/global_settings_provider.dart';
+import 'providers/run_config_provider.dart';
+import 'providers/judge_execution_provider.dart';
+import 'utils/cache_manager.dart';
 import 'services/job_manager.dart';
 import 'widgets/custom_error_widget.dart';
 
@@ -90,6 +91,9 @@ void main() async {
         ChangeNotifierProvider.value(value: globalSettingsProvider),
         ChangeNotifierProvider(
           create: (_) => RunConfigProvider(globalSettingsProvider, jobManager),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => JudgeExecutionProvider(jobManager),
         ),
       ],
       child: const MyApp(),
