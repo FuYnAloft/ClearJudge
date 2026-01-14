@@ -1,4 +1,5 @@
 ﻿import 'package:clear_judge/models/judge_result.dart';
+import 'package:clear_judge/widgets/runner_config_form.dart';
 import 'package:flutter/material.dart';
 
 import 'package:clear_judge/widgets/case_monitor_card.dart';
@@ -50,7 +51,7 @@ class RunPageDesignDemo extends StatelessWidget {
                   child: _ControlCard(
                     title: 'Runner Config',
                     icon: Icons.tune,
-                    child: _ConfigPlaceholder(colorScheme: colorScheme),
+                    child: RunnerConfigForm(),
                   ),
                 ),
               ],
@@ -283,79 +284,6 @@ class _TestCasePlaceholder extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-// --- 占位组件：配置 ---
-class _ConfigPlaceholder extends StatelessWidget {
-  final ColorScheme colorScheme;
-
-  const _ConfigPlaceholder({required this.colorScheme});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(12),
-      children: [
-        _buildSlider(context, "Time Limit", "1000 ms", 0.3),
-        const SizedBox(height: 16),
-        _buildSlider(context, "Memory Limit", "256 MB", 0.5),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _buildChip(context, "C++20", true),
-            _buildChip(context, "-O2", true),
-            _buildChip(context, "Remote", false),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSlider(
-    BuildContext context,
-    String label,
-    String value,
-    double percent,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: Theme.of(context).textTheme.bodySmall),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(
-          height: 24,
-          child: Slider(
-            value: percent,
-            onChanged: (v) {},
-            activeColor: Theme.of(context).colorScheme.primary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildChip(BuildContext context, String label, bool selected) {
-    return FilterChip(
-      selected: selected,
-      label: Text(label),
-      onSelected: (v) {},
-      visualDensity: VisualDensity.compact,
-      labelStyle: const TextStyle(fontSize: 11),
     );
   }
 }
