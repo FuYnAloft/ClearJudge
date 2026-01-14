@@ -18,8 +18,8 @@ class ControlCard extends StatelessWidget {
     required this.child,
     this.actions = const [],
     this.footer,
-    this.headerHeight = 48.0,
-    this.footerHeight = 40.0,
+    this.headerHeight = 40.0,
+    this.footerHeight = 36.0,
   });
 
   @override

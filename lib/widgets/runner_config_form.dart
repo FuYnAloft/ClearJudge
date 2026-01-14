@@ -13,10 +13,7 @@ class RunnerConfigForm extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // 1. 顶部：Profile 选择器
-        const Padding(
-          padding: EdgeInsets.only(bottom: 12.0),
-          child: _ProfileSelector(),
-        ),
+        _ProfileSelector(),
 
         // 2. 底部：动态字段列表（占据剩余空间）
         const Expanded(child: _DynamicFieldsList()),
@@ -40,7 +37,6 @@ class _ProfileSelector extends StatelessWidget {
         return DropdownButtonFormField<String>(
           initialValue: provider.selectedProfile?.id,
           decoration: const InputDecoration(
-            labelText: '选择运行器 (Runner)',
             border: OutlineInputBorder(),
             contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             prefixIcon: Icon(Icons.handyman_outlined),
@@ -60,7 +56,9 @@ class _ProfileSelector extends StatelessWidget {
                     color: Colors.grey,
                   ),
                   const SizedBox(width: 8),
-                  Text(profile.name, overflow: TextOverflow.ellipsis),
+                  Expanded(
+                    child: Text(profile.name, overflow: TextOverflow.ellipsis),
+                  ),
                 ],
               ),
             );
@@ -98,10 +96,6 @@ class _DynamicFieldsListState extends State<_DynamicFieldsList> {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
-        ),
       ),
       child: Consumer<RunConfigProvider>(
         builder: (context, provider, child) {
