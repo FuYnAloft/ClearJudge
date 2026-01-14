@@ -13,130 +13,208 @@ class RunPageDesignDemo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 获取当前的主色调，用于后续配色
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: colorScheme.surface, // M3 基础背景
-      body: Column(
-        children: [
-          // === 1. Top Control Deck (输入与配置区) ===
-          // 使用 Expanded 限制高度，或者放入 SingleChildScrollView 防止溢出
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            height: 320, // 桌面端固定高度，显得整齐
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 1.1 Source Code (占 3 份宽)
-                Expanded(
-                  flex: 3,
-                  child: _ControlCard(
-                    title: 'Source Code',
-                    icon: Icons.code,
-                    // 模拟已选择文件状态
-                    child: SourceSelectCard(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // 1.2 Test Cases (占 2 份宽)
-                Expanded(
-                  flex: 2,
-                  child: _ControlCard(
-                    title: 'Test Data',
-                    icon: Icons.folder_zip_outlined,
-                    child: TestCaseSelectCard(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // 1.3 Configuration (占 2 份宽)
-                Expanded(
-                  flex: 2,
-                  child: _ControlCard(
-                    title: 'Runner Config',
-                    icon: Icons.tune,
-                    child: RunnerConfigForm(),
-                  ),
-                ),
-              ],
-            ),
+      backgroundColor: colorScheme.surface,
+      body: CustomScrollView(
+        slivers: [
+          // === 1. 安全区避让 ===
+          SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.of(context).padding.top),
           ),
 
-          // === 2. Action Bar (操作条) ===
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            child: Row(
-              children: [
-                // 状态文本
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "Ready to judge",
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: colorScheme.secondary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      "20 Test Cases loaded",
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                // 运行按钮 - M3 Extended FAB 风格
-                // 在 Action Bar 区域
-                Consumer4<
-                  JudgeExecutionProvider,
-                  SourceProvider,
-                  TestCasesProvider,
-                  RunConfigProvider
-                >(
-                  builder:
-                      (context, judgeProvider, source, cases, config, child) {
-                        return FilledButton.icon(
-                          // 如果正在运行，显示“停止”或禁用
-                          onPressed: judgeProvider.isRunning
-                              ? () => judgeProvider.cancelAll()
-                              : () {
-                                  judgeProvider.startJudge(
-                                    sourceProvider: source,
-                                    casesProvider: cases,
-                                    configProvider: config,
-                                  );
-                                },
-                          icon: Icon(
-                            judgeProvider.isRunning
-                                ? Icons.stop_rounded
-                                : Icons.play_arrow_rounded,
-                          ),
-                          label: Text(
-                            judgeProvider.isRunning
-                                ? "STOP JUDGE"
-                                : "RUN JUDGE",
-                          ),
-                          // ... styles
-                        );
-                      },
-                ),
-              ],
-            ),
-          ),
-
-          // 进度条 (可选，运行时显示)
-          const LinearProgressIndicator(value: 0.0),
-
-          // === 3. Result Matrix (结果区) ===
-          Expanded(
+          // === 2. Top Control Deck (输入与配置区) ===
+          SliverToBoxAdapter(
             child: Container(
-              color: colorScheme.surfaceContainer, // 稍微深一点的背景区分区域
-              child: const ResultGrid(),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+              height: 320,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1.1 Source Code (占 3 份宽)
+                  Expanded(
+                    flex: 3,
+                    child: _ControlCard(
+                      title: 'Source Code',
+                      icon: Icons.code,
+                      child: SourceSelectCard(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // 1.2 Test Cases (占 2 份宽)
+                  Expanded(
+                    flex: 2,
+                    child: _ControlCard(
+                      title: 'Test Data',
+                      icon: Icons.folder_zip_outlined,
+                      child: TestCaseSelectCard(),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  // 1.3 Configuration (占 2 份宽)
+                  Expanded(
+                    flex: 2,
+                    child: _ControlCard(
+                      title: 'Runner Config',
+                      icon: Icons.tune,
+                      child: RunnerConfigForm(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // === 3. Action Bar (操作条) - 吸顶效果 ===
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _ActionBarDelegate(colorScheme: colorScheme),
+          ),
+
+          // === 4. Result Matrix (结果区) ===
+          SliverPadding(
+            padding: const EdgeInsets.all(16),
+            sliver: Consumer<JudgeExecutionProvider>(
+              builder: (context, provider, child) {
+                final items = provider.items;
+
+                if (items.isEmpty) {
+                  return SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      alignment: Alignment.center,
+                      child: const Text("Waiting for run..."),
+                    ),
+                  );
+                }
+
+                return SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 230,
+                    childAspectRatio: 1.5,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final item = items[index];
+                    return CaseMonitorCard(
+                      name: item.testCase.name,
+                      status: item.status,
+                      timeUsed: item.timeUsed,
+                      memoryUsedBytes: item.memoryUsedBytes,
+                      errorMessage: item.errorMessage,
+                      onTap: item.status.needsDetails
+                          ? () {
+                              // Show Dialog with item.errorMessage
+                            }
+                          : null,
+                    );
+                  }, childCount: items.length),
+                );
+              },
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+// === ActionBar吸顶委托 ===
+class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
+  final ColorScheme colorScheme;
+
+  const _ActionBarDelegate({required this.colorScheme});
+
+  @override
+  double get minExtent => 80.0; // 最小高度
+
+  @override
+  double get maxExtent => 80.0; // 最大高度
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      color: colorScheme.surface,
+      child: Column(
+        children: [
+          // ActionBar内容
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              child: Row(
+                children: [
+                  // 状态文本
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        "Ready to judge",
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: colorScheme.secondary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      Text(
+                        "20 Test Cases loaded",
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  // 运行按钮
+                  Consumer4<
+                    JudgeExecutionProvider,
+                    SourceProvider,
+                    TestCasesProvider,
+                    RunConfigProvider
+                  >(
+                    builder:
+                        (context, judgeProvider, source, cases, config, child) {
+                          return FilledButton.icon(
+                            onPressed: judgeProvider.isRunning
+                                ? () => judgeProvider.cancelAll()
+                                : () {
+                                    judgeProvider.startJudge(
+                                      sourceProvider: source,
+                                      casesProvider: cases,
+                                      configProvider: config,
+                                    );
+                                  },
+                            icon: Icon(
+                              judgeProvider.isRunning
+                                  ? Icons.stop_rounded
+                                  : Icons.play_arrow_rounded,
+                            ),
+                            label: Text(
+                              judgeProvider.isRunning
+                                  ? "STOP JUDGE"
+                                  : "RUN JUDGE",
+                            ),
+                          );
+                        },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // 进度条
+          const LinearProgressIndicator(value: 0.0),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
+    return oldDelegate != this;
   }
 }
 
@@ -193,52 +271,7 @@ class _ControlCard extends StatelessWidget {
   }
 }
 
-// --- 结果列表 ---
-class ResultGrid extends StatelessWidget {
-  const ResultGrid({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Consumer<JudgeExecutionProvider>(
-      builder: (context, provider, child) {
-        final items = provider.items;
-
-        if (items.isEmpty) {
-          return const Center(child: Text("Waiting for run..."));
-        }
-
-        return GridView.builder(
-          padding: const EdgeInsets.all(16),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 230, // 限制卡片最大宽度
-            childAspectRatio: 1.5,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-          ),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-
-            return CaseMonitorCard(
-              index: index,
-              status: item.status,
-              timeUsed: item.timeUsed,
-              memoryUsedBytes: item.memoryUsedBytes,
-              errorMessage: item.errorMessage,
-              // 点击查看详情逻辑
-              onTap: item.status.needsDetails
-                  ? () {
-                      // Show Dialog with item.errorMessage
-                    }
-                  : null,
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
+// --- 源代码选择卡片 ---
 class SourceSelectCard extends StatelessWidget {
   const SourceSelectCard({super.key});
 
@@ -352,6 +385,7 @@ class SourceSelectCard extends StatelessWidget {
   }
 }
 
+// --- 测试用例选择卡片 ---
 class TestCaseSelectCard extends StatelessWidget {
   const TestCaseSelectCard({super.key});
 

@@ -3,7 +3,7 @@
 import 'package:clear_judge/models/judge_status.dart';
 
 class CaseMonitorCard extends StatelessWidget {
-  final int index; // 测试点编号 (#1, #2...)
+  final String name; // 测试点编号 (#1, #2...)
   final JudgeStatus status;
   final Duration? timeUsed;
   final int? memoryUsedBytes;
@@ -13,7 +13,7 @@ class CaseMonitorCard extends StatelessWidget {
 
   const CaseMonitorCard({
     super.key,
-    required this.index,
+    required this.name,
     required this.status,
     this.timeUsed,
     this.memoryUsedBytes,
@@ -70,7 +70,7 @@ class CaseMonitorCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        "#${index + 1}",
+                        "#$name",
                         style: TextStyle(
                           fontFamily: 'monospace',
                           fontWeight: FontWeight.w900,
