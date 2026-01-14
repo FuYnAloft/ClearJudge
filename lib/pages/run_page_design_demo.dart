@@ -1,8 +1,13 @@
 ﻿import 'package:clear_judge/models/judge_status.dart';
+import 'package:clear_judge/providers/judge_execution_provider.dart';
+import 'package:clear_judge/providers/run_config_provider.dart';
+import 'package:clear_judge/providers/source_provider.dart';
+import 'package:clear_judge/providers/test_cases_provider.dart';
 import 'package:clear_judge/widgets/runner_config_form.dart';
 import 'package:flutter/material.dart';
 
 import 'package:clear_judge/widgets/case_monitor_card.dart';
+import 'package:provider/provider.dart';
 
 class RunPageDesignDemo extends StatelessWidget {
   const RunPageDesignDemo({super.key});
@@ -31,7 +36,7 @@ class RunPageDesignDemo extends StatelessWidget {
                     title: 'Source Code',
                     icon: Icons.code,
                     // 模拟已选择文件状态
-                    child: _SourceCodePlaceholder(colorScheme: colorScheme),
+                    child: SourceSelectCard(),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -41,7 +46,7 @@ class RunPageDesignDemo extends StatelessWidget {
                   child: _ControlCard(
                     title: 'Test Data',
                     icon: Icons.folder_zip_outlined,
-                    child: _TestCasePlaceholder(colorScheme: colorScheme),
+                    child: TestCaseSelectCard(),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -82,25 +87,39 @@ class RunPageDesignDemo extends StatelessWidget {
                 ),
                 const Spacer(),
                 // 运行按钮 - M3 Extended FAB 风格
-                FilledButton.icon(
-                  onPressed: () {},
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
-                    ),
-                    backgroundColor: colorScheme.primary,
-                    foregroundColor: colorScheme.onPrimary,
-                    elevation: 2, // 微微浮起
-                  ),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text(
-                    "RUN JUDGE",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1,
-                    ),
-                  ),
+                // 在 Action Bar 区域
+                Consumer4<
+                  JudgeExecutionProvider,
+                  SourceProvider,
+                  TestCasesProvider,
+                  RunConfigProvider
+                >(
+                  builder:
+                      (context, judgeProvider, source, cases, config, child) {
+                        return FilledButton.icon(
+                          // 如果正在运行，显示“停止”或禁用
+                          onPressed: judgeProvider.isRunning
+                              ? () => judgeProvider.cancelAll()
+                              : () {
+                                  judgeProvider.startJudge(
+                                    sourceProvider: source,
+                                    casesProvider: cases,
+                                    configProvider: config,
+                                  );
+                                },
+                          icon: Icon(
+                            judgeProvider.isRunning
+                                ? Icons.stop_rounded
+                                : Icons.play_arrow_rounded,
+                          ),
+                          label: Text(
+                            judgeProvider.isRunning
+                                ? "STOP JUDGE"
+                                : "RUN JUDGE",
+                          ),
+                          // ... styles
+                        );
+                      },
                 ),
               ],
             ),
@@ -113,7 +132,7 @@ class RunPageDesignDemo extends StatelessWidget {
           Expanded(
             child: Container(
               color: colorScheme.surfaceContainer, // 稍微深一点的背景区分区域
-              child: const _ResultGridMock(),
+              child: const ResultGrid(),
             ),
           ),
         ],
@@ -175,157 +194,274 @@ class _ControlCard extends StatelessWidget {
   }
 }
 
-// --- 占位组件：源代码 ---
-class _SourceCodePlaceholder extends StatelessWidget {
-  final ColorScheme colorScheme;
-
-  const _SourceCodePlaceholder({required this.colorScheme});
-
-  @override
-  Widget build(BuildContext context) {
-    // 模拟有文件被选中的状态
-    return Stack(
-      children: [
-        // 代码预览背景
-        Container(
-          width: double.infinity,
-          color: colorScheme.surfaceContainerLowest,
-          padding: const EdgeInsets.all(12),
-          child: Text(
-            "#include <iostream>\nusing namespace std;\n\nint main() {\n  int a, b;\n  cin >> a >> b;\n  cout << a + b << endl;\n  return 0;\n}",
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 13,
-              color: colorScheme.onSurface,
-              height: 1.5,
-            ),
-          ),
-        ),
-        // 浮动的文件名标签
-        Positioned(
-          bottom: 12,
-          right: 12,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.description,
-                  size: 14,
-                  color: colorScheme.onSecondaryContainer,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  "solution.cpp",
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSecondaryContainer,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// --- 占位组件：测试用例 ---
-class _TestCasePlaceholder extends StatelessWidget {
-  final ColorScheme colorScheme;
-
-  const _TestCasePlaceholder({required this.colorScheme});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.check_circle_outline,
-                  size: 48,
-                  color: colorScheme.primary.withValues(alpha: 0.5),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  "20 Pairs Matched",
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSurface,
-                  ),
-                ),
-                Text("0 Orphans", style: TextStyle(color: colorScheme.outline)),
-              ],
-            ),
-          ),
-        ),
-        // 底部操作栏
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(8),
-          color: colorScheme.surfaceContainerHigh,
-          child: TextButton.icon(
-            onPressed: () {},
-            icon: const Icon(Icons.add_circle_outline, size: 18),
-            label: const Text("Manage Cases"),
-            style: TextButton.styleFrom(minimumSize: const Size(0, 36)),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 // --- 结果列表 ---
-class _ResultGridMock extends StatelessWidget {
-  const _ResultGridMock();
+class ResultGrid extends StatelessWidget {
+  const ResultGrid({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // 模拟 GridView
-    return GridView.builder(
-      padding: const EdgeInsets.all(16),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 230, // 限制卡片最大宽度
-        childAspectRatio: 1.5,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: 20,
-      itemBuilder: (context, index) {
-        // 模拟几种状态
-        final JudgeStatus status = switch (index % 6) {
-          0 => .running,
-          1 => .wrongAnswer,
-          2 => .timeLimitExceeded,
-          3 => .runtimeError,
-          4 => .pending,
-          _ => .accepted,
-        };
+    return Consumer<JudgeExecutionProvider>(
+      builder: (context, provider, child) {
+        final items = provider.items;
 
-        return CaseMonitorCard(
-          index: index,
-          status: status,
-          onTap: status.needsDetails
-              ? () {
-                  print(index);
-                }
-              : null,
-          timeUsed: Duration(seconds: 1 + index),
-          memoryUsedBytes: 2048 + index * 1024,
-          subtitle: status.needsDetails ? "Tap to view details" : null,
+        if (items.isEmpty) {
+          return const Center(child: Text("Waiting for run..."));
+        }
+
+        return GridView.builder(
+          padding: const EdgeInsets.all(16),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 230, // 限制卡片最大宽度
+            childAspectRatio: 1.5,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            final item = items[index];
+
+            return CaseMonitorCard(
+              index: index,
+              status: item.status,
+              timeUsed: item.timeUsed,
+              memoryUsedBytes: item.memoryUsedBytes,
+              errorMessage: item.errorMessage,
+              // 点击查看详情逻辑
+              onTap: item.status.needsDetails
+                  ? () {
+                      // Show Dialog with item.errorMessage
+                    }
+                  : null,
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class SourceSelectCard extends StatelessWidget {
+  const SourceSelectCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Consumer<SourceProvider>(
+      builder: (context, provider, _) {
+        final hasFile = provider.hasFile;
+
+        // 如果没有文件，显示点击上传样式
+        if (!hasFile) {
+          return InkWell(
+            onTap: () => provider.pickFile(),
+            child: Container(
+              width: double.infinity,
+              height: double.infinity, // 填满 Card
+              color: colorScheme.surfaceContainerLowest, // 浅色背景
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.upload_file,
+                    size: 48,
+                    color: colorScheme.primary.withValues(alpha: 0.5),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    "Click to select source",
+                    style: TextStyle(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    "Supports .cpp, .py, .java, etc.",
+                    style: TextStyle(color: colorScheme.outline, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        // 如果有文件，显示文件信息
+        return Container(
+          color: colorScheme.surfaceContainerLowest,
+          child: Stack(
+            children: [
+              // 居中显示文件名
+              Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.description_outlined,
+                      size: 56,
+                      color: colorScheme.secondary,
+                    ),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        provider.fileName,
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 右上角清除按钮
+              Positioned(
+                top: 8,
+                right: 8,
+                child: IconButton.filledTonal(
+                  onPressed: () => provider.clear(),
+                  icon: const Icon(Icons.close, size: 18),
+                  tooltip: "Clear file",
+                ),
+              ),
+
+              // 右下角重新选择按钮
+              Positioned(
+                bottom: 8,
+                right: 8,
+                child: TextButton.icon(
+                  onPressed: () => provider.pickFile(),
+                  icon: const Icon(Icons.change_circle_outlined, size: 16),
+                  label: const Text("Change"),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class TestCaseSelectCard extends StatelessWidget {
+  const TestCaseSelectCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Consumer<TestCasesProvider>(
+      builder: (context, provider, _) {
+        if (provider.isLoading) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final pairedCount = provider.pairedCases.length;
+        final orphanCount = provider.orphanCases.length;
+        final hasCases = pairedCount > 0 || orphanCount > 0;
+
+        return Column(
+          children: [
+            // 中间状态展示区
+            Expanded(
+              child: InkWell(
+                onTap: () => provider.pickFiles(), // 点击空白处也能加文件
+                child: Center(
+                  child: hasCases
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              "$pairedCount",
+                              style: TextStyle(
+                                fontSize: 48,
+                                fontWeight: FontWeight.bold,
+                                color: colorScheme.primary,
+                                height: 1,
+                              ),
+                            ),
+                            Text(
+                              "Pairs Ready",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                            if (orphanCount > 0)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8.0),
+                                child: Text(
+                                  "$orphanCount orphans unmatched",
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colorScheme.error,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.folder_zip_outlined,
+                              size: 48,
+                              color: colorScheme.outline.withValues(alpha: 0.5),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              "No Test Cases",
+                              style: TextStyle(color: colorScheme.outline),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ),
+
+            // 底部操作栏
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              color: colorScheme.surfaceContainerHigh,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextButton.icon(
+                      onPressed: () => provider.pickFiles(),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text("Add"),
+                      style: TextButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  ),
+                  if (hasCases) ...[
+                    const VerticalDivider(width: 8, indent: 8, endIndent: 8),
+                    IconButton(
+                      onPressed: () => provider.clear(),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      tooltip: "Clear All",
+                      style: IconButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        foregroundColor: colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
