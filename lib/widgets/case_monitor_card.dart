@@ -37,7 +37,8 @@ class CaseMonitorCard extends StatelessWidget {
       message: errorMessage ?? style.label, // 鼠标悬停显示详细错误或状态
       waitDuration: const Duration(milliseconds: 500),
       child: Card(
-        elevation: 0, // M3 推荐扁平化 + 边框
+        elevation: 0,
+        // M3 推荐扁平化 + 边框
         margin: EdgeInsets.zero,
         // 使用 Tonal 背景色 (浅色背景 + 深色文字)
         color: style.backgroundColor,
@@ -101,6 +102,8 @@ class CaseMonitorCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // 占位平衡
+                      SizedBox(height: 8),
                       // 主状态文字
                       Text(
                         style.label.toUpperCase(),
@@ -115,24 +118,18 @@ class CaseMonitorCard extends StatelessWidget {
                         ),
                       ),
                       // 小字 (紧贴 Title)
-                      (subtitle != null)
-                          ? Padding(
-                              padding: const EdgeInsets.only(
-                                top: 2.0,
-                              ), // 仅保留微小间距
-                              child: Text(
-                                subtitle!,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  height: 1.2,
-                                  color: style.onSurfaceColor.withValues(
-                                    alpha: 0.5,
-                                  ),
-                                ),
-                              ),
-                            )
-                          : const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2.0), // 仅保留微小间距
+                        child: Text(
+                          subtitle ?? ' ',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.2,
+                            color: style.onSurfaceColor.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -190,7 +187,7 @@ class _MetricItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: color.withValues(alpha: 0.7)),
+        Icon(icon, size: 16, color: color.withValues(alpha: 0.7)),
         const SizedBox(width: 4),
         Text(
           text,
