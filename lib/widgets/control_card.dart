@@ -82,7 +82,6 @@ class ControlCard extends StatelessWidget {
             Container(
               height: footerHeight,
               alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: footer,
             ),
           ],

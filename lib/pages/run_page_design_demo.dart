@@ -49,6 +49,7 @@ class RunPageDesignDemo extends StatelessWidget {
                     child: ControlCard(
                       title: 'Test Data',
                       icon: Icons.folder_zip_outlined,
+                      footer: TestCasesFooter(colorScheme: colorScheme),
                       child: TestCaseSelectCard(),
                     ),
                   ),
@@ -116,6 +117,50 @@ class RunPageDesignDemo extends StatelessWidget {
               },
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class TestCasesFooter extends StatelessWidget {
+  const TestCasesFooter({super.key, required this.colorScheme});
+
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasCases = context.select<TestCasesProvider, bool>(
+      (provider) =>
+          provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      color: colorScheme.surfaceContainerHigh,
+      child: Row(
+        children: [
+          Expanded(
+            child: TextButton.icon(
+              onPressed: () => context.read<TestCasesProvider>().pickFiles(),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text("Add"),
+              style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+            ),
+          ),
+          if (hasCases) ...[
+            const VerticalDivider(width: 8, indent: 4, endIndent: 4),
+            IconButton(
+              onPressed: () => context.read<TestCasesProvider>().clear(),
+              icon: const Icon(Icons.delete_outline, size: 18),
+              tooltip: "Clear All",
+              style: IconButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                foregroundColor: colorScheme.error,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -351,98 +396,58 @@ class TestCaseSelectCard extends StatelessWidget {
         final orphanCount = provider.orphanCases.length;
         final hasCases = pairedCount > 0 || orphanCount > 0;
 
-        return Column(
-          children: [
-            // 中间状态展示区
-            Expanded(
-              child: InkWell(
-                onTap: () => provider.pickFiles(), // 点击空白处也能加文件
-                child: Center(
-                  child: hasCases
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              "$pairedCount",
-                              style: TextStyle(
-                                fontSize: 48,
-                                fontWeight: FontWeight.bold,
-                                color: colorScheme.primary,
-                                height: 1,
-                              ),
-                            ),
-                            Text(
-                              "Pairs Ready",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: colorScheme.onSurface,
-                              ),
-                            ),
-                            if (orphanCount > 0)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 8.0),
-                                child: Text(
-                                  "$orphanCount orphans unmatched",
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: colorScheme.error,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.folder_zip_outlined,
-                              size: 48,
-                              color: colorScheme.outline.withValues(alpha: 0.5),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              "No Test Cases",
-                              style: TextStyle(color: colorScheme.outline),
-                            ),
-                          ],
+        return InkWell(
+          onTap: () => provider.pickFiles(), // 点击空白处也能加文件
+          child: Center(
+            child: hasCases
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        "$pairedCount",
+                        style: TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.primary,
+                          height: 1,
                         ),
-                ),
-              ),
-            ),
-
-            // 底部操作栏
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              color: colorScheme.surfaceContainerHigh,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextButton.icon(
-                      onPressed: () => provider.pickFiles(),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text("Add"),
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
                       ),
-                    ),
+                      Text(
+                        "Pairs Ready",
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      if (orphanCount > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            "$orphanCount orphans unmatched",
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: colorScheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.folder_zip_outlined,
+                        size: 48,
+                        color: colorScheme.outline.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        "No Test Cases",
+                        style: TextStyle(color: colorScheme.outline),
+                      ),
+                    ],
                   ),
-                  if (hasCases) ...[
-                    const VerticalDivider(width: 8, indent: 8, endIndent: 8),
-                    IconButton(
-                      onPressed: () => provider.clear(),
-                      icon: const Icon(Icons.delete_outline, size: 18),
-                      tooltip: "Clear All",
-                      style: IconButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        foregroundColor: colorScheme.error,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
+          ),
         );
       },
     );
