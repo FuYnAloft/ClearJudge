@@ -1,5 +1,4 @@
-﻿// code_runner.dart
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -105,21 +104,22 @@ class LocalRunner extends CodeRunner {
   Future<List<RunnerField>> getConfigurableFields({String? base}) async {
     // 本地运行器的字段是硬编码的
     return const [
-      RunnerField(
+      .new(
         key: 'args_string',
         label: 'Args',
         type: .text,
         scope: .settings,
         defaultValue: '',
       ),
-      RunnerField(
+      .new(
         key: 'time_limit',
         label: 'Time Limit (ms)',
         type: .number,
         scope: .run,
         defaultValue: 1000,
+        numberRange: .new(1000, 30000, 1000),
       ),
-      RunnerField(
+      .new(
         key: 'extra_args',
         label: 'Extra Arguments',
         hint: '-O2 -Wall',
