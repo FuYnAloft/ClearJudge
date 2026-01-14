@@ -9,6 +9,7 @@ enum JudgeStatus {
   internalError,
   pending,
   running,
+  canceled,
   unknown;
 
   bool get isNotFinished => switch (this) {

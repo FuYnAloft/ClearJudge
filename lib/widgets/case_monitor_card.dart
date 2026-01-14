@@ -291,7 +291,12 @@ class _StatusAppearance {
         labelText = "System Error";
         break;
 
-      default:
+      case .canceled:
+        baseColor = scheme.outline;
+        iconData = Icons.cancel_outlined;
+        labelText = "Canceled";
+
+      case .unknown:
         baseColor = scheme.outline;
         iconData = Icons.help_outline;
         labelText = "Unknown";
