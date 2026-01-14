@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:clear_judge/models/run_result.dart';
 import 'package:clear_judge/utils/cache_manager.dart';
+import 'package:clear_judge/utils/log.dart';
 import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
 import 'package:uuid/uuid.dart';
 import 'package:clear_judge/models/runner_defs.dart';
@@ -221,6 +222,9 @@ class LocalRunner extends CodeRunner {
         'local_runner_workdir',
         'case_${_uuid.v4()}',
       );
+
+      Log.d('$replacedExecutable\n$replacesedArgs');
+      Log.d(argList.toString());
 
       await Directory(workingDirectory).create(recursive: true);
 

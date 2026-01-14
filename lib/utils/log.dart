@@ -2,6 +2,7 @@
 
 class Log {
   static final Logger _logger = Logger(
+    level: .info,
     printer: PrettyPrinter(
       methodCount: 2,
       errorMethodCount: 8,
