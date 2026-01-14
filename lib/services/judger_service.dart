@@ -1,5 +1,4 @@
 ﻿import 'dart:math';
-import 'dart:typed_data';
 import 'package:clear_judge/models/judge_result.dart';
 import 'package:clear_judge/models/judge_status.dart';
 import 'package:clear_judge/models/run_result.dart';

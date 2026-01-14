@@ -1,5 +1,4 @@
-﻿import 'package:clear_judge/models/judge_status.dart';
-import 'package:clear_judge/providers/judge_execution_provider.dart';
+﻿import 'package:clear_judge/providers/judge_execution_provider.dart';
 import 'package:clear_judge/providers/run_config_provider.dart';
 import 'package:clear_judge/providers/source_provider.dart';
 import 'package:clear_judge/providers/test_cases_provider.dart';
