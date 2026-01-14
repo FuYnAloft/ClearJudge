@@ -39,6 +39,17 @@ class RunConfigProvider extends ChangeNotifier {
   Map<String, dynamic> get currentConfig => _dynamicValues;
   List<RunnerField> get fields => _currentFields;
 
+  /// 获取当前并发限制
+  int get concurrencyLimit => _jobManager.concurrencyLimit;
+
+  /// 设置并发限制
+  void setConcurrencyLimit(int limit) {
+    if (limit > 0 && limit != _jobManager.concurrencyLimit) {
+      _jobManager.setConcurrencyLimit(limit);
+      notifyListeners();
+    }
+  }
+
   // 切换 Profile
   Future<void> selectProfile(String id) async {
     _selectedProfileId = id;

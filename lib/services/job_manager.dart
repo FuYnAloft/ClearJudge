@@ -32,7 +32,7 @@ class JobManager {
     .remote: RemoteRunner(),
   };
 
-  final int concurrencyLimit;
+  int _concurrencyLimit;
 
   // 状态存储池：ID -> Result
   final Map<String, RunResult> _pool = {};
@@ -44,13 +44,31 @@ class JobManager {
   // 状态流控制器缓存 (用于 watch)
   final Map<String, StreamController<RunResult>> _controllers = {};
 
-  JobManager({this.concurrencyLimit = 2})
-    : assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
+  JobManager({int concurrencyLimit = 2})
+    : _concurrencyLimit = concurrencyLimit,
+      assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
 
   CodeRunner getRunner(RunnerType type) {
     final runner = _runnerRegistry[type];
     if (runner == null) throw Exception("Unknown runner type: $type");
     return runner;
+  }
+
+  /// 获取当前并发限制
+  int get concurrencyLimit => _concurrencyLimit;
+
+  /// 检查是否无任务运行（包括正在运行和等待队列中的任务）
+  bool get isIdle => _currentRunning == 0 && _queue.isEmpty;
+
+  /// 设置新的并发限制
+  void setConcurrencyLimit(int newLimit) {
+    assert(newLimit > 0, 'Concurrency limit must be positive');
+    _concurrencyLimit = newLimit;
+
+    // 如果新限制更大，尝试调度等待中的任务
+    if (newLimit > _concurrencyLimit) {
+      _scheduleNext();
+    }
   }
 
   /// 提交任务，返回任务 ID
@@ -89,7 +107,7 @@ class JobManager {
     );
 
     // 5. 调度
-    if (_currentRunning < concurrencyLimit) {
+    if (_currentRunning < _concurrencyLimit) {
       _runJob(job);
     } else {
       _queue.add(job);
@@ -111,7 +129,7 @@ class JobManager {
 
   /// 内部：调度队列中的下一个任务
   void _scheduleNext() {
-    if (_queue.isNotEmpty && _currentRunning < concurrencyLimit) {
+    while (_queue.isNotEmpty && _currentRunning < _concurrencyLimit) {
       final nextJob = _queue.removeFirst();
       _runJob(nextJob);
     }
