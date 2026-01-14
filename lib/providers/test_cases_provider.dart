@@ -132,6 +132,7 @@ class TestCasesProvider extends ChangeNotifier {
   /// UI 交互：打开文件选择器
   Future<void> pickFiles() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
+      lockParentWindow: true,
       allowMultiple: true,
       type: FileType.custom,
       // 允许 zip 和常见文本格式
