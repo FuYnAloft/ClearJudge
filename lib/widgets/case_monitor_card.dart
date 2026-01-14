@@ -1,10 +1,10 @@
 ﻿import 'package:flutter/material.dart';
 
-import 'package:clear_judge/models/judge_result.dart';
+import 'package:clear_judge/models/judge_status.dart';
 
 class CaseMonitorCard extends StatelessWidget {
   final int index; // 测试点编号 (#1, #2...)
-  final JudgeResult status;
+  final JudgeStatus status;
   final Duration? timeUsed;
   final int? memoryUsedBytes;
   final String? errorMessage; // 用于 Tooltip 显示错误详情
@@ -226,7 +226,7 @@ class _StatusAppearance {
 
   factory _StatusAppearance.fromStatus(
     BuildContext context,
-    JudgeResult status,
+    JudgeStatus status,
   ) {
     final scheme = Theme.of(context).colorScheme;
 

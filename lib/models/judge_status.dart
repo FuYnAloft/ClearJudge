@@ -1,5 +1,5 @@
 ﻿/// 评测结果，包括ac和wa，包括running等运行时状态
-enum JudgeResult {
+enum JudgeStatus {
   accepted,
   wrongAnswer,
   timeLimitExceeded,

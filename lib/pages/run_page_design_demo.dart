@@ -1,4 +1,4 @@
-﻿import 'package:clear_judge/models/judge_result.dart';
+﻿import 'package:clear_judge/models/judge_status.dart';
 import 'package:clear_judge/widgets/runner_config_form.dart';
 import 'package:flutter/material.dart';
 
@@ -306,7 +306,7 @@ class _ResultGridMock extends StatelessWidget {
       itemCount: 20,
       itemBuilder: (context, index) {
         // 模拟几种状态
-        final JudgeResult status = switch (index % 6) {
+        final JudgeStatus status = switch (index % 6) {
           0 => .running,
           1 => .wrongAnswer,
           2 => .timeLimitExceeded,
