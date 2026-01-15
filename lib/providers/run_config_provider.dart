@@ -17,6 +17,7 @@ class RunConfigProvider extends ChangeNotifier {
   List<RunnerField> _currentFields = [];
 
   bool _isLoadingFields = false;
+
   bool get isLoadingFields => _isLoadingFields;
 
   RunConfigProvider(this._settingsProvider, this._jobManager) {
@@ -37,6 +38,7 @@ class RunConfigProvider extends ChangeNotifier {
   }
 
   Map<String, dynamic> get currentConfig => _dynamicValues;
+
   List<RunnerField> get fields => _currentFields;
 
   /// 获取当前并发限制
@@ -70,7 +72,7 @@ class RunConfigProvider extends ChangeNotifier {
       _currentFields = allFields.where((f) => f.scope == .run).toList();
 
       // 3. 初始化默认值
-      for (var f in _currentFields) {
+      for (final f in _currentFields) {
         _dynamicValues[f.key] = f.defaultValueNotNull;
       }
     }

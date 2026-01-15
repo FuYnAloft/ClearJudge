@@ -89,7 +89,7 @@ class JudgeExecutionProvider extends ChangeNotifier {
 
   Summary get summary {
     int ac = 0, wa = 0, tle = 0, re = 0;
-    for (var item in _executionItems) {
+    for (final item in _executionItems) {
       switch (item.status) {
         case .accepted:
           ac++;
@@ -231,13 +231,13 @@ class JudgeExecutionProvider extends ChangeNotifier {
     await _jobManager.cancelAll();
 
     // 2. 取消订阅，防止后续回调更新 UI
-    for (var sub in _subscriptions) {
-      sub.cancel();
+    for (final sub in _subscriptions) {
+      await sub.cancel();
     }
     _subscriptions.clear();
 
     // 3. 将所有未完成的状态置为 Canceled
-    for (var item in _executionItems) {
+    for (final item in _executionItems) {
       if (item.status.isNotFinished) {
         item.status = .canceled;
       }
@@ -258,7 +258,7 @@ class JudgeExecutionProvider extends ChangeNotifier {
 
   void _reset() {
     // 取消旧订阅
-    for (var sub in _subscriptions) {
+    for (final sub in _subscriptions) {
       sub.cancel();
     }
     _subscriptions.clear();

@@ -204,7 +204,7 @@ class JobManager {
     _queue.clear();
 
     // 2. 调用所有 Runner 的 cancelAll
-    for (var runner in _runnerRegistry.values) {
+    for (final runner in _runnerRegistry.values) {
       try {
         await runner.cancelAll();
       } catch (_) {
@@ -218,7 +218,7 @@ class JobManager {
         .where((id) => !(_pool[id]?.stat.isFinished ?? true))
         .toList();
 
-    for (var id in activeIds) {
+    for (final id in activeIds) {
       _updateStatus(
         id,
         RunResult(.canceled, -1, Uint8List(0), utf8.encode('Canceled All')),

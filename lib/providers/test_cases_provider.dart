@@ -52,7 +52,7 @@ class TestCasesProvider extends ChangeNotifier {
     }
 
     try {
-      for (var path in paths) {
+      for (final path in paths) {
         if (TestCaseService.isHiddenOrSystemFile(path)) continue;
 
         FileSystemEntityType type;

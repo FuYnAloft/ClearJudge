@@ -22,7 +22,7 @@ class _HomePageState extends State<HomePage> {
       2 => const RunPageDesignDemo(),
       _ => const Center(child: Text('404')),
     };
-    var borderRadius = 24.0;
+    final borderRadius = 24.0;
     return Scaffold(
       bottomNavigationBar: MediaQuery.of(context).size.width <= 600
           ? NavigationBar(

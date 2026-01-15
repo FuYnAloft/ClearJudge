@@ -102,7 +102,7 @@ class DiffResult {
         yield DiffLine.ellipsis();
         return;
       }
-      var length = max(
+      final length = max(
         op.sourceEnd - op.sourceStart,
         op.targetEnd - op.targetStart,
       );

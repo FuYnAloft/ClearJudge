@@ -22,8 +22,8 @@ class JudgerService {
     }
 
     // 2. 读取预期和实际输出
-    var expectedBytes = await File(expectPath).readAsBytes();
-    var actualBytes = runResult.stdout;
+    final expectedBytes = await File(expectPath).readAsBytes();
+    final actualBytes = runResult.stdout;
 
     // 3. 解码
     String? expectedOutput = tryDecode(expectedBytes);
@@ -40,7 +40,11 @@ class JudgerService {
       }
     }
 
-    var diffResult = DiffResult(expectedOutput, actualOutput, maxLines: 10000);
+    final diffResult = DiffResult(
+      expectedOutput,
+      actualOutput,
+      maxLines: 10000,
+    );
     if (diffResult.isSame) {
       return JudgeResult(status: .accepted, diff: diffResult);
     } else {
