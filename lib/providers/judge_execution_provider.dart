@@ -1,5 +1,6 @@
 ﻿import 'dart:async';
 import 'dart:collection';
+import 'package:clear_judge/utils/log.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 
@@ -300,7 +301,7 @@ class JudgeExecutionProvider extends ChangeNotifier {
 
   void _setError(String msg) {
     // 可以加一个全局错误状态，或者弹 Toast，这里简单打印
-    print("Judge Error: $msg");
+    Log.w("Judge Error: $msg");
     _isRunning = false;
     notifyListeners();
   }
