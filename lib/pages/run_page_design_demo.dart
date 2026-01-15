@@ -30,7 +30,7 @@ class RunPageDesignDemo extends StatelessWidget {
           SliverToBoxAdapter(
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-              height: 320,
+              height: 360,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -52,6 +52,7 @@ class RunPageDesignDemo extends StatelessWidget {
                                       Icons.delete_outlined,
                                       size: 20,
                                     ),
+                                    color: Theme.of(context).colorScheme.error,
                                     tooltip: "Clear Source",
                                   )
                                 : SizedBox.shrink();
@@ -64,7 +65,7 @@ class RunPageDesignDemo extends StatelessWidget {
                   const SizedBox(width: 12),
                   // 1.2 Test Cases (占 2 份宽)
                   Expanded(
-                    flex: 2,
+                    flex: 3,
                     child: ControlCard(
                       title: 'Test Data',
                       icon: Icons.folder_zip_outlined,
@@ -75,7 +76,7 @@ class RunPageDesignDemo extends StatelessWidget {
                   const SizedBox(width: 12),
                   // 1.3 Configuration (占 2 份宽)
                   Expanded(
-                    flex: 2,
+                    flex: 4,
                     child: ControlCard(
                       title: 'Runner Config',
                       icon: Icons.tune,
