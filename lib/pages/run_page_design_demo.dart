@@ -241,46 +241,7 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
                   ),
                   const Spacer(),
                   // 运行按钮
-                  Consumer4<
-                    JudgeExecutionProvider,
-                    SourceProvider,
-                    TestCasesProvider,
-                    RunConfigProvider
-                  >(
-                    builder:
-                        (context, judgeProvider, source, cases, config, child) {
-                          return FilledButton.icon(
-                            onPressed:
-                                judgeProvider.canStartJudge(
-                                  sourceProvider: source,
-                                  casesProvider: cases,
-                                  configProvider: config,
-                                )
-                                ? judgeProvider.isRunning
-                                      ? () => judgeProvider.cancelAll()
-                                      : () {
-                                          unawaited(
-                                            judgeProvider.startJudge(
-                                              sourceProvider: source,
-                                              casesProvider: cases,
-                                              configProvider: config,
-                                            ),
-                                          );
-                                        }
-                                : null,
-                            icon: Icon(
-                              judgeProvider.isRunning
-                                  ? Icons.stop_rounded
-                                  : Icons.play_arrow_rounded,
-                            ),
-                            label: Text(
-                              judgeProvider.isRunning
-                                  ? "STOP JUDGE"
-                                  : "RUN JUDGE",
-                            ),
-                          );
-                        },
-                  ),
+                  RunButton(),
                 ],
               ),
             ),
@@ -295,6 +256,64 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
     return oldDelegate != this;
+  }
+}
+
+class RunButton extends StatelessWidget {
+  const RunButton({super.key});
+
+  /// 检查测评是否可以开始
+  bool canStartJudge({
+    required SourceProvider sourceProvider,
+    required TestCasesProvider casesProvider,
+    required RunConfigProvider configProvider,
+  }) {
+    final profile = configProvider.selectedProfile;
+    if (profile == null) return false;
+
+    if (!sourceProvider.hasContent) return false;
+
+    final cases = casesProvider.pairedCases;
+    if (cases.isEmpty) return false;
+
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 获取每个provider的准备状态
+    final profileOk = context.select<SourceProvider, bool>((p) => p.hasContent);
+    final casesOk = context.select<TestCasesProvider, bool>(
+      (p) => p.pairedCases.isNotEmpty,
+    );
+    final configOk = context.select<RunConfigProvider, bool>(
+      (p) => p.selectedProfile != null,
+    );
+    final canRun = profileOk && casesOk && configOk;
+
+    final isRunning = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.isRunning,
+    );
+    final judgeProvider = context.read<JudgeExecutionProvider>();
+    return FilledButton.icon(
+      onPressed: isRunning
+          ? () => judgeProvider.cancelAll()
+          : canRun
+          ? () {
+              unawaited(
+                judgeProvider.startJudge(
+                  sourceProvider: context.read<SourceProvider>(),
+                  casesProvider: context.read<TestCasesProvider>(),
+                  configProvider: context.read<RunConfigProvider>(),
+                ),
+              );
+            }
+          : null,
+      icon: Icon(
+        judgeProvider.isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded,
+      ),
+      label: Text(judgeProvider.isRunning ? "STOP JUDGE" : "RUN JUDGE"),
+    );
   }
 }
 

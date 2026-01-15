@@ -118,24 +118,6 @@ class JudgeExecutionProvider extends ChangeNotifier {
   }
 
   // --- Actions ---
-  /// 检查测评是否可以开始
-  /// 需要从其他 Provider 获取数据
-  bool canStartJudge({
-    required SourceProvider sourceProvider,
-    required TestCasesProvider casesProvider,
-    required RunConfigProvider configProvider,
-  }) {
-    final profile = configProvider.selectedProfile;
-    if (profile == null) return false;
-
-    if (!sourceProvider.hasContent) return false;
-
-    final cases = casesProvider.pairedCases;
-    if (cases.isEmpty) return false;
-
-    return true;
-  }
-
   /// 开始评测
   /// 需要从其他 Provider 获取数据
   Future<void> startJudge({
