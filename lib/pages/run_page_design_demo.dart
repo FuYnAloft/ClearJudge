@@ -125,10 +125,10 @@ class RunPageDesignDemo extends StatelessWidget {
                       status: item.status,
                       timeUsed: item.timeUsed,
                       memoryUsedBytes: item.memoryUsedBytes,
-                      errorMessage: item.errorMessage,
+                      errorMessage: item.errorMessage ?? item.diff.toString(),
                       onTap: (item.diff != null)
                           ? () {
-                              print(item.diff!.fullDiffs);
+                              print(item.diff);
                             }
                           : null,
                     );

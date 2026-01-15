@@ -133,4 +133,9 @@ class DiffResult {
     }).toList();
     return lineDiffs;
   }
+
+  @override
+  String toString() {
+    return fullDiffs.join("\n");
+  }
 }

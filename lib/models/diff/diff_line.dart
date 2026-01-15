@@ -24,15 +24,17 @@ class DiffLine {
       right = '...',
       operationType = .equal;
 
-  bool get hasleftMinus =>
+  bool get hasLeftMinus =>
       operationType == .delete || operationType == .replace;
+
   bool get hasRightPlus =>
       operationType == .insert || operationType == .replace;
+
   bool get isEllipsis =>
       leftLineNumber == ellipsisMagic && rightLineNumber == ellipsisMagic;
 
   @override
   String toString() {
-    return 'LineDiff(leftLineNumber: $leftLineNumber, rightLineNumber: $rightLineNumber, left: "$left", right: "$right", operationType: $operationType)';
+    return '${hasLeftMinus ? '-' : ' '}${(leftLineNumber?.toString() ?? '').padLeft(4)} ${left.padRight(40)}${hasRightPlus ? '+' : ' '}${(rightLineNumber?.toString() ?? '').padLeft(4)} ${right.padRight(40)}';
   }
 }
