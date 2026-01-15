@@ -203,10 +203,16 @@ class DiffResult {
     if (_matcher == null || isRejected) {
       return [];
     }
-    Iterable<Operation> ops = context >= 0
-        ? _matcher.groupedOperations(context: context).expand((g) => g)
+    Iterable<Operation?> ops = context >= 0
+        ? _matcher
+              .groupedOperations(context: context)
+              .expand((g) => [...g, null]) // null表示省略号
         : _matcher.operations;
     List<LineDiff> lineDiffs = ops.expand((op) sync* {
+      if (op == null) {
+        yield LineDiff.ellipsis();
+        return;
+      }
       var length = max(
         op.sourceEnd - op.sourceStart,
         op.targetEnd - op.targetStart,
@@ -234,9 +240,6 @@ class DiffResult {
           right: rightLine,
           operationType: op.type,
         );
-      }
-      if (context >= 0) {
-        yield LineDiff.ellipsis();
       }
     }).toList();
     return lineDiffs;
