@@ -10,4 +10,12 @@ class DiffRejectMessage {
     this.message = '',
     this.rejectButSame = false,
   });
+
+  DiffRejectMessage.binary({this.rejectButSame = false, String? message})
+    : reason = DiffRejectReason.binary,
+      message = message ?? 'Binary content cannot be diffed';
+
+  DiffRejectMessage.tooLarge({this.rejectButSame = false, String? message})
+    : reason = DiffRejectReason.tooLarge,
+      message = message ?? 'Content too large to diff';
 }

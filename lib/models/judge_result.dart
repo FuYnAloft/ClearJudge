@@ -1,4 +1,6 @@
-﻿import 'judge_status.dart';
+﻿import 'package:clear_judge/models/diff/diff_result.dart';
+
+import 'judge_status.dart';
 
 /// 单个测试点的比对结果
 class JudgeResult {
@@ -8,15 +10,7 @@ class JudgeResult {
   final String? message;
 
   /// 差异片段（可选，用于 Diff 展示）
-  final String? diff; // TODO: 未来可扩展为更复杂的结构
+  final DiffResult? diff;
 
   const JudgeResult({required this.status, this.message, this.diff});
-
-  /// 快速构造工厂
-  factory JudgeResult.ac() => const JudgeResult(status: JudgeStatus.accepted);
-
-  factory JudgeResult.wa({String? msg}) => JudgeResult(
-    status: JudgeStatus.wrongAnswer,
-    message: msg ?? "Output mismatch",
-  );
 }

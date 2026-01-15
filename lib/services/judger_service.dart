@@ -1,12 +1,13 @@
-﻿import 'dart:math';
+﻿import 'dart:io';
+import 'dart:math';
+import 'package:clear_judge/models/diff/diff_result.dart';
 import 'package:clear_judge/models/judge_result.dart';
 import 'package:clear_judge/models/judge_status.dart';
 import 'package:clear_judge/models/run_result.dart';
 import 'package:clear_judge/models/run_status.dart';
+import 'package:clear_judge/utils/text_file_utils.dart';
 
 class JudgerService {
-  final Random _rng = Random();
-
   // TODO: 实现判题逻辑
   /// 核心评测方法
   /// [runResult] 运行结果，包含 stdout
@@ -20,20 +21,30 @@ class JudgerService {
       );
     }
 
-    // 2. 模拟读取预期输出文件 (在真实逻辑中，这里读取 expectPath 的内容)
-    // File(expectPath).readAsBytes();
+    // 2. 读取预期和实际输出
+    var expectedBytes = await File(expectPath).readAsBytes();
+    var actualBytes = runResult.stdout;
 
-    // 3. 模拟比对耗时
-    await Future.delayed(const Duration(milliseconds: 50));
+    // 3. 解码
+    String? expectedOutput = tryDecode(expectedBytes);
+    String? actualOutput = tryDecode(actualBytes);
 
-    // 4. 随机返回 AC 或 WA (Mock 逻辑)
-    // 80% 概率 AC
-    final isAc = _rng.nextInt(10) < 8;
+    if (expectedOutput == null || actualOutput == null) {
+      if (expectedBytes == actualBytes) {
+        return JudgeResult(
+          status: .accepted,
+          diff: .reject(.binary(rejectButSame: true)),
+        );
+      } else {
+        return JudgeResult(status: .wrongAnswer, diff: .reject(.binary()));
+      }
+    }
 
-    if (isAc) {
-      return JudgeResult.ac();
+    var diffResult = DiffResult(expectedOutput, actualOutput, maxLines: 10000);
+    if (diffResult.isSame) {
+      return JudgeResult(status: .accepted, diff: diffResult);
     } else {
-      return JudgeResult.wa(msg: "Read '10', expected '20' at line 1.");
+      return JudgeResult(status: .wrongAnswer, diff: diffResult);
     }
   }
 
