@@ -127,10 +127,12 @@ class RunPageDesignDemo extends StatelessWidget {
                       status: item.status,
                       timeUsed: item.timeUsed,
                       memoryUsedBytes: item.memoryUsedBytes,
-                      errorMessage: item.errorMessage ?? item.diff.toString(),
+                      errorMessage:
+                          item.errorMessage ??
+                          item.diff?.toString(), // TODO: 实现 Diff 界面后这里只显示简报
                       onTap: (item.diff != null)
                           ? () {
-                              print(item.diff);
+                              print(item.diff); // TODO: 真正实现查看 Diff 界面
                             }
                           : null,
                     );
@@ -297,7 +299,7 @@ class RunButton extends StatelessWidget {
     final judgeProvider = context.read<JudgeExecutionProvider>();
     return FilledButton.icon(
       onPressed: isRunning
-          ? () => judgeProvider.cancelAll()
+          ? () async => await judgeProvider.cancelAll()
           : canRun
           ? () {
               unawaited(
