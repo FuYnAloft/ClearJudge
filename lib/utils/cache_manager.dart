@@ -16,11 +16,11 @@ class CacheManager {
     final systemTempDir = await getTemporaryDirectory();
     tempPath = p.join(systemTempDir.path, 'clear_judge_temp');
     tempDir = Directory(tempPath);
-    if (!await tempDir.exists()) {
-      await tempDir.create(recursive: true);
-    }
     if (!await cacheDir.exists()) {
       await cacheDir.create(recursive: true);
+    }
+    if (!await tempDir.exists()) {
+      await tempDir.create(recursive: true);
     }
   }
 
@@ -33,7 +33,8 @@ class CacheManager {
       if (await tempDir.exists()) {
         await tempDir.delete(recursive: true);
       }
-      await init(); // 重新创建目录
+      await cacheDir.create(recursive: true);
+      await tempDir.create(recursive: true);
     } catch (e) {
       // 处理错误
       Log.e('Error clearing cache: $e');
