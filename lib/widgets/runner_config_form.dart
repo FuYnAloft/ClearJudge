@@ -15,6 +15,8 @@ class RunnerConfigForm extends StatelessWidget {
         // 1. 顶部：Profile 选择器
         _ProfileSelector(),
 
+        const Divider(height: 1),
+
         // 2. 底部：动态字段列表（占据剩余空间）
         const Expanded(child: _DynamicFieldsList()),
       ],
@@ -35,11 +37,19 @@ class _ProfileSelector extends StatelessWidget {
         final profiles = provider.availableProfiles;
 
         return DropdownButtonFormField<String>(
+          isDense: true,
           initialValue: provider.selectedProfile?.id,
           decoration: const InputDecoration(
-            border: OutlineInputBorder(),
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            prefixIcon: Icon(Icons.handyman_outlined),
+            border: .none,
+            contentPadding: .symmetric(vertical: 12),
+            prefixIcon: Padding(
+              padding: .directional(start: 12, end: 10),
+              child: Icon(Icons.handyman_outlined),
+            ),
+            suffixIcon: Padding(
+              padding: EdgeInsets.only(right: 12.0), // 这里控制倒三角离右边缘的距离
+              child: Icon(Icons.arrow_drop_down),
+            ),
           ),
           isExpanded: true,
           items: profiles.map((profile) {
