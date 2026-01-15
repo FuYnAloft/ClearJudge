@@ -126,9 +126,9 @@ class RunPageDesignDemo extends StatelessWidget {
                       timeUsed: item.timeUsed,
                       memoryUsedBytes: item.memoryUsedBytes,
                       errorMessage: item.errorMessage,
-                      onTap: item.status.needsDetails
+                      onTap: (item.diff != null)
                           ? () {
-                              // Show Dialog with item.errorMessage
+                              print(item.diff!.fullDiffs);
                             }
                           : null,
                     );

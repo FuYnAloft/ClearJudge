@@ -1,5 +1,6 @@
 ﻿import 'dart:async';
 import 'dart:collection';
+import 'package:clear_judge/models/diff/diff_result.dart';
 import 'package:clear_judge/utils/log.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +24,7 @@ class CaseExecutionState {
   Duration? timeUsed;
   int? memoryUsedBytes;
   String? errorMessage; // 错误信息或 WA 详情
+  DiffResult? diff;
 
   // 运行时的 Job ID，用于取消或追踪
   String? jobId;
@@ -93,8 +95,7 @@ class JudgeExecutionProvider extends ChangeNotifier {
           ac++;
         case .wrongAnswer:
           wa++;
-        case .timeLimitExceeded:
-        case .memoryLimitExceeded:
+        case .timeLimitExceeded || .memoryLimitExceeded:
           tle++;
         case .runtimeError:
           re++;
@@ -278,6 +279,7 @@ class JudgeExecutionProvider extends ChangeNotifier {
       if (judgeResult.message != null) {
         item.errorMessage = judgeResult.message;
       }
+      item.diff = judgeResult.diff;
 
       // 如果是 TLE，通常 JobManager 返回的 timeUsed 是 limit，这里确保一下
       if (item.status == .timeLimitExceeded && item.timeUsed == null) {
