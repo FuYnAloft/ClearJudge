@@ -1,4 +1,6 @@
-﻿import 'package:clear_judge/providers/judge_execution_provider.dart';
+﻿import 'dart:async';
+
+import 'package:clear_judge/providers/judge_execution_provider.dart';
 import 'package:clear_judge/providers/run_config_provider.dart';
 import 'package:clear_judge/providers/source_provider.dart';
 import 'package:clear_judge/providers/test_cases_provider.dart';
@@ -248,15 +250,24 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
                     builder:
                         (context, judgeProvider, source, cases, config, child) {
                           return FilledButton.icon(
-                            onPressed: judgeProvider.isRunning
-                                ? () => judgeProvider.cancelAll()
-                                : () {
-                                    judgeProvider.startJudge(
-                                      sourceProvider: source,
-                                      casesProvider: cases,
-                                      configProvider: config,
-                                    );
-                                  },
+                            onPressed:
+                                judgeProvider.canStartJudge(
+                                  sourceProvider: source,
+                                  casesProvider: cases,
+                                  configProvider: config,
+                                )
+                                ? judgeProvider.isRunning
+                                      ? () => judgeProvider.cancelAll()
+                                      : () {
+                                          unawaited(
+                                            judgeProvider.startJudge(
+                                              sourceProvider: source,
+                                              casesProvider: cases,
+                                              configProvider: config,
+                                            ),
+                                          );
+                                        }
+                                : null,
                             icon: Icon(
                               judgeProvider.isRunning
                                   ? Icons.stop_rounded
