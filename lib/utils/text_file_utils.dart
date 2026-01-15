@@ -3,97 +3,142 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:charset/charset.dart';
 
-const String _fffd = '\uFFFD'; // 替换字符
+/// Unicode 替换字符，用于标识解码错误
+const String _replacementChar = '\uFFFD';
 
-String? tryDecodeWithSmartFallback(Uint8List bytes) {
+/// 尝试解码字节数组为文本
+/// [bytes]: 要解码的字节数组
+/// [backtrace]: 是否启用回溯处理（忽略末尾错误字符）
+/// [encodings]: UTF-8 失败后要尝试的编码列表，默认为 [gbk, shiftJis]
+/// 返回解码后的字符串，如果所有尝试都失败则返回 null
+String? tryDecode(
+  Uint8List bytes, {
+  bool backtrace = false,
+  List<Encoding> encodings = const [gbk, shiftJis],
+}) {
   if (bytes.isEmpty) return "";
 
-  // 1. 尝试 UTF-8 (原生支持替换模式)
-  final utf8Result = _decodeUtf8(bytes);
+  // 尝试 UTF-8 解码
+  final utf8Result = _tryDecodeUtf8(bytes, backtrace: backtrace);
   if (utf8Result != null) return utf8Result;
 
-  // 2. 尝试 GBK
-  final gbkResult = _decodeWithBacktrack(bytes, gbk);
-  if (gbkResult != null) return gbkResult;
-
-  // 3. 尝试 Shift-JIS
-  final sjisResult = _decodeWithBacktrack(bytes, shiftJis);
-  if (sjisResult != null) return sjisResult;
+  // 依次尝试指定的编码
+  for (final encoding in encodings) {
+    final result = _tryDecodeWithEncoding(
+      bytes,
+      encoding,
+      backtrace: backtrace,
+    );
+    if (result != null) return result;
+  }
 
   return null;
 }
 
-/// UTF-8 特化处理：利用 allowMalformed 产生 FFFD 并检测位置
-String? _decodeUtf8(Uint8List bytes) {
-  // allowMalformed: true 会在非法字节处放入
-  String decoded = const Utf8Decoder(allowMalformed: true).convert(bytes);
-  return _verifyAndClean(decoded);
-}
-
-/// 通用回退处理：模拟 FFFD 逻辑
-/// 因为大部分第三方库遇到错误直接 throw，我们通过截断末尾并重试来判断是否是“末尾截断”
-String? _decodeWithBacktrack(Uint8List bytes, Encoding encoding) {
-  try {
-    // 尝试完整解码
-    return encoding.decode(bytes);
-  } catch (e) {
-    // 如果完整解码失败，尝试回退 1-2 字节（GBK/SJIS 主要为双字节编码）
-    for (int i = 1; i <= 2 && i < bytes.length; i++) {
-      try {
-        final truncatedBytes = bytes.sublist(0, bytes.length - i);
-        return encoding.decode(truncatedBytes);
-      } catch (_) {
-        continue;
-      }
-    }
-  }
-  return null;
-}
-
-/// 核心逻辑：检测 FFFD 是否只出现在末尾
-String? _verifyAndClean(String input) {
-  if (!input.contains(_fffd)) return input;
-
-  // 找到第一个  的位置
-  int firstFFFD = input.indexOf(_fffd);
-
-  // 检查从第一个  开始往后，是否全都是
-  // 并且这些  是否都在字符串的末尾（通常截断只会产生1-3个 ）
-  String suffix = input.substring(firstFFFD);
-  bool allTrailing = suffix.split('').every((char) => char == _fffd);
-
-  if (allTrailing) {
-    // 如果全在末尾，说明是截断，返回截断前的部分
-    return input.substring(0, firstFFFD);
-  } else {
-    // 如果中间出现了 ，说明编码根本不对
-    return null;
-  }
-}
-
-/// 尝试读取文件开头并解码
+/// 读取文件开头并解码为文本
+///
 /// [filePath]: 文件路径
-/// [maxBytes]: 读取的最大字节数，默认为 4KB (足够判断编码)
-Future<String?> readTextFileHead(String filePath, {int maxBytes = 4096}) async {
+/// [maxBytes]: 读取的最大字节数，默认 4KB
+/// [backtrace]: 是否启用回溯处理
+/// [encodings]: UTF-8 失败后要尝试的编码列表
+Future<String?> readTextFileHead(
+  String filePath, {
+  int maxBytes = 4096,
+  bool backtrace = false,
+  List<Encoding> encodings = const [gbk, shiftJis],
+}) async {
   final file = File(filePath);
   if (!await file.exists()) return null;
 
-  Uint8List bytes;
-  RandomAccessFile? raf;
+  final bytes = await _readFileBytes(file, maxBytes);
+  if (bytes == null || bytes.isEmpty) return "";
 
+  return tryDecode(bytes, backtrace: backtrace, encodings: encodings);
+}
+
+// ============================================================
+// 文件操作
+// ============================================================
+
+/// 读取文件的前 N 个字节
+Future<Uint8List?> _readFileBytes(File file, int maxBytes) async {
+  RandomAccessFile? raf;
   try {
-    // 1. 以随机访问模式打开文件，只读取开头部分
     raf = await file.open(mode: FileMode.read);
-    bytes = await raf.read(maxBytes);
+    return await raf.read(maxBytes);
   } catch (e) {
     print("文件读取失败: $e");
     return null;
   } finally {
     await raf?.close();
   }
+}
 
-  if (bytes.isEmpty) return "";
+/// 尝试使用 UTF-8 解码
+/// 利用 Dart 原生的 allowMalformed 支持，自动处理非法字节
+/// [backtrace]: 是否允许忽略末尾的替换字符
+String? _tryDecodeUtf8(Uint8List bytes, {required bool backtrace}) {
+  final decoded = const Utf8Decoder(allowMalformed: true).convert(bytes);
 
-  // 2. 依次尝试解码
-  return tryDecodeWithSmartFallback(bytes);
+  if (!backtrace) {
+    // 不启用回溯时，只要包含替换字符就认为失败
+    return decoded.contains(_replacementChar) ? null : decoded;
+  }
+
+  // 启用回溯时，检查替换字符是否只在末尾
+  return _cleanIfTrailingErrorsOnly(decoded);
+}
+
+/// 尝试使用指定编码解码
+///
+/// [backtrace]: 是否启用末尾回溯（截断末尾字节重试）
+String? _tryDecodeWithEncoding(
+  Uint8List bytes,
+  Encoding encoding, {
+  required bool backtrace,
+}) {
+  try {
+    return encoding.decode(bytes);
+  } catch (e) {
+    // 只有启用回溯时才尝试截断末尾字节
+    if (!backtrace) return null;
+    return _decodeWithBacktrack(bytes, encoding);
+  }
+}
+
+/// 回退解码：截断末尾字节后重试
+///
+/// 用于处理多字节编码（如 GBK、Shift-JIS）的末尾截断情况
+String? _decodeWithBacktrack(Uint8List bytes, Encoding encoding) {
+  const maxBacktrack = 2; // 多字节编码最多回退 2 字节
+
+  for (int i = 1; i <= maxBacktrack && i < bytes.length; i++) {
+    try {
+      final truncated = bytes.sublist(0, bytes.length - i);
+      return encoding.decode(truncated);
+    } catch (_) {
+      continue;
+    }
+  }
+  return null;
+}
+
+// ============================================================
+// 验证与清理
+// ============================================================
+
+/// 检查并清理解码结果
+///
+/// 如果替换字符（�）仅出现在末尾，说明是正常的截断，可以安全清理
+/// 如果中间出现替换字符，说明编码不匹配，返回 null
+String? _cleanIfTrailingErrorsOnly(String text) {
+  if (!text.contains(_replacementChar)) return text;
+
+  final firstErrorPos = text.indexOf(_replacementChar);
+  final suffix = text.substring(firstErrorPos);
+
+  // 检查是否所有错误字符都在末尾
+  final isTrailingOnly = suffix.split('').every((c) => c == _replacementChar);
+
+  return isTrailingOnly ? text.substring(0, firstErrorPos) : null;
 }
