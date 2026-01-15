@@ -154,7 +154,7 @@ class LocalRunner extends CodeRunner {
       .new(
         key: 'extra_args',
         label: 'Extra Arguments',
-        hint: '-O2 -Wall',
+        hint: 'Python不需要这个🤔',
         type: .text,
         scope: .run,
       ),
