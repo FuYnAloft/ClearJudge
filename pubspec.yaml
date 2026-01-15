@@ -34,6 +34,7 @@ dependencies:
   collection: ^1.19.1
   logger: ^2.6.2
   charset: ^2.0.1
+  more: ^4.7.0
 
 
 dev_dependencies:
