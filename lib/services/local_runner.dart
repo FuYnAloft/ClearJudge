@@ -18,6 +18,7 @@ Future<RunResult> executeCommandWithInput(
   Uint8List input, {
   Duration? timeout,
   String? workingDirectory,
+  void Function(Process? process)? onRegister, // 新增：进程注册回调
 }) async {
   final Process process = await Process.start(
     executable,
@@ -27,6 +28,9 @@ Future<RunResult> executeCommandWithInput(
         ? workingDirectory
         : null,
   );
+
+  // 调用注册回调，将进程传递给调用者
+  onRegister?.call(process);
 
   // 1. 塞入数据并关闭 stdin
   // 注意：如果 input 非常大，建议使用 addStream 并在之前捕获错误，这里简化处理
@@ -120,6 +124,9 @@ List<String> _splitCommandLine(String commandLine) {
 class LocalRunner extends CodeRunner {
   static const Uuid _uuid = Uuid();
 
+  // 跟踪所有正在运行的进程
+  final Map<String, Process> _runningProcesses = {};
+
   @override
   Future<bool> checkBaseAvailable(String base) async {
     return true; // TODO: 实际检查命令是否存在
@@ -211,9 +218,11 @@ class LocalRunner extends CodeRunner {
       return;
     }
 
+    // 生成唯一ID用于跟踪此次运行
+    final runId = _uuid.v4();
+
     try {
       // 进行宏替换并拆分参数
-
       final replacedExecutable = macroReplace(executable, source);
       final replacesedArgs = macroReplace(argumentsString, source, extraArgs);
       final argList = _splitCommandLine(replacesedArgs);
@@ -228,18 +237,40 @@ class LocalRunner extends CodeRunner {
 
       await Directory(workingDirectory).create(recursive: true);
 
-      // 3. 调用已有的 executeCommandWithInput（保持不变），等待最终结果并 yield
+      // 3. 调用已有的 executeCommandWithInput，使用 onRegister 回调注册进程
       final finalResult = await executeCommandWithInput(
-        // 如果 executable 是 $Source$，则替换为 source，用于执行exe或bash脚本等。
         replacedExecutable,
         argList,
         inputBytes,
         timeout: timeLimit,
         workingDirectory: workingDirectory,
+        onRegister: (process) {
+          if (process != null) {
+            _runningProcesses[runId] = process;
+            Log.d('Registered process with ID: $runId, PID: ${process.pid}');
+          }
+        },
       );
+
+      // 如果在执行过程中该进程已经被移除，说明可能被取消了
+      if (!_runningProcesses.containsKey(runId)) {
+        yield RunResult(
+          .canceled,
+          -1,
+          Uint8List(0),
+          utf8.encode('Execution was cancelled'),
+        );
+        return;
+      }
+
+      // 执行完成后从映射表中移除
+      _runningProcesses.remove(runId);
 
       yield finalResult;
     } catch (e) {
+      // 确保从映射表中移除
+      _runningProcesses.remove(runId);
+
       // 发生异常时发出 internalError 并结束流
       yield RunResult(
         .internalError,
@@ -252,8 +283,77 @@ class LocalRunner extends CodeRunner {
   }
 
   @override
-  Future<void> cancelAll() {
-    // TODO: implement cancelAll
-    throw UnimplementedError();
+  Future<void> cancelAll() async {
+    // 创建进程列表的副本，避免在迭代时修改
+    final processesToKill = Map<String, Process>.from(_runningProcesses);
+
+    // 清空映射表
+    _runningProcesses.clear();
+
+    // 杀死所有正在运行的进程
+    for (final entry in processesToKill.entries) {
+      try {
+        await _killProcessTree(entry);
+      } catch (e) {
+        Log.e('Error killing process ${entry.key}: $e');
+      }
+    }
+
+    Log.i(
+      'Cancelled all running processes. Total cancelled: ${processesToKill.length}',
+    );
+  }
+
+  Future<void> _killProcessTree(MapEntry<String, Process> entry) async {
+    final process = entry.value;
+    final pid = process.pid;
+
+    // 在 Windows 上使用 taskkill 命令终止整个进程树
+    // /F: 强制终止  /T: 终止进程树  /PID: 指定进程ID
+    if (Platform.isWindows) {
+      try {
+        final result = await Process.run('taskkill', [
+          '/F',
+          '/T',
+          '/PID',
+          pid.toString(),
+        ], runInShell: false);
+        if (result.exitCode == 0) {
+          Log.d('Killed process tree with ID: ${entry.key}, PID: $pid');
+        } else {
+          Log.w(
+            'Failed to kill process tree with ID: ${entry.key}, PID: $pid. '
+            'Exit code: ${result.exitCode}, stderr: ${result.stderr}',
+          );
+        }
+      } catch (e) {
+        Log.e('Error using taskkill for process ${entry.key}, PID: $pid: $e');
+        // 如果 taskkill 失败，尝试使用普通的 kill
+        process.kill(ProcessSignal.sigkill);
+      }
+    } else {
+      // 在 Linux/macOS 上，发送 SIGKILL 到进程组
+      // 使用负数 PID 来终止整个进程组
+      try {
+        final result = await Process.run(
+          'kill',
+          ['-9', '-$pid'], // 负号表示进程组
+          runInShell: false,
+        );
+        if (result.exitCode == 0) {
+          Log.d('Killed process group with ID: ${entry.key}, PID: $pid');
+        } else {
+          Log.w(
+            'Failed to kill process group with ID: ${entry.key}, PID: $pid',
+          );
+          // 尝试普通的 kill
+          process.kill(ProcessSignal.sigkill);
+        }
+      } catch (e) {
+        Log.e('Error using kill for process ${entry.key}, PID: $pid: $e');
+        // 如果失败，尝试使用普通的 kill
+        process.kill(ProcessSignal.sigkill);
+      }
+    }
   }
 }
