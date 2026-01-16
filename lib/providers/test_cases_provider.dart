@@ -1,4 +1,5 @@
 ﻿import 'dart:io';
+import 'package:clear_judge/utils/guard_async.dart';
 import 'package:collection/collection.dart' show compareNatural;
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
@@ -130,7 +131,7 @@ class TestCasesProvider extends ChangeNotifier {
   }
 
   /// UI 交互：打开文件选择器
-  Future<void> pickFiles() async {
+  Future<void> _pickFiles() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       lockParentWindow: true,
       allowMultiple: true,
@@ -145,6 +146,8 @@ class TestCasesProvider extends ChangeNotifier {
       await addFiles(paths);
     }
   }
+
+  late final VoidCallback pickFiles = guardAsync(_pickFiles);
 
   /// 删除某个样例
   void deleteCase(String name) {

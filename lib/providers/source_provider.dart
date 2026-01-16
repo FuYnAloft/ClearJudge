@@ -1,4 +1,5 @@
 ﻿import 'dart:io';
+import 'package:clear_judge/utils/guard_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
@@ -30,7 +31,7 @@ class SourceProvider extends ChangeNotifier {
   }
 
   /// 选择本地文件，使用file_picker插件
-  Future<void> pickFile() async {
+  Future<void> _pickFile() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
       lockParentWindow: true,
       type: .any,
@@ -46,6 +47,8 @@ class SourceProvider extends ChangeNotifier {
       notifyListeners(); // 通知 UI 刷新
     }
   }
+
+  late final VoidCallback pickFile = guardAsync(_pickFile);
 
   /// 支持直接传入内容（比如粘贴代码）
   void setRawCode(String code, {String? name, String? ext}) {
