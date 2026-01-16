@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:clear_judge/models/run_result.dart';
 import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:clear_judge/utils/log.dart';
-import 'package:commandline_splitter2/commandline_splitter2.dart' as cmdsplit;
+import 'package:process_run/src/shell_utils.dart';
 import 'package:uuid/uuid.dart';
 import 'package:clear_judge/models/runner_defs.dart';
 import 'package:path/path.dart' as p;
@@ -106,19 +106,6 @@ Future<RunResult> executeCommandWithInput(
   }
 }
 
-List<String> _splitCommandLine(String commandLine) {
-  return cmdsplit
-      .split(commandLine)
-      .map(
-        (part) =>
-            (part.length >= 2 && part.startsWith('"') && part.endsWith('"'))
-            ? part.substring(1, part.length - 1)
-            : part,
-      )
-      .where((part) => part.isNotEmpty)
-      .toList();
-}
-
 /// 本地执行器
 /// 负责进行宏替换并调用本地系统命令
 class LocalRunner extends CodeRunner {
@@ -163,26 +150,39 @@ class LocalRunner extends CodeRunner {
   }
 
   /// 宏替换逻辑，也可以替换可执行
-  String macroReplace(String args, String source, [String extra = '']) {
+  static String macroReplace(String args, String source, [String extra = '']) {
+    // 先单独处理 $Extra$
+    final extraRegExp = RegExp(r'\$Extra\$');
+    final replaced1 = args.replaceAllMapped(extraRegExp, (Match match) {
+      final String macro = match.group(0)!;
+      switch (macro) {
+        case r'$Extra$':
+          return extra;
+        default:
+          Log.e('Mistake in macro matching in step 1: matched $macro');
+          return macro;
+      }
+    });
+
     String? random;
 
-    // 匹配 $Source$ 或 $Random$ 或 $Extra$
-    final RegExp macroRegExp = RegExp(r'\$(Source|Random|Extra)\$');
-
-    return args.replaceAllMapped(macroRegExp, (Match match) {
-      final String macro = match.group(0)!;
+    // 匹配 $Source$ 或 $Random$
+    final macroRegExp = RegExp(r'\$(Source|Random)\$');
+    final replaced2 = replaced1.replaceAllMapped(macroRegExp, (Match match) {
+      final macro = match.group(0)!;
       switch (macro) {
         case r'$Source$':
           return source;
         case r'$Random$':
           random ??= _uuid.v4();
           return random!;
-        case r'$Extra$':
-          return extra;
         default:
-          return macro; // 不变
+          Log.e('Mistake in macro matching in step 2: matched $macro');
+          return macro;
       }
     });
+
+    return replaced2;
   }
 
   @override
@@ -225,7 +225,7 @@ class LocalRunner extends CodeRunner {
       // 进行宏替换并拆分参数
       final replacedExecutable = macroReplace(executable, source);
       final replacesedArgs = macroReplace(argumentsString, source, extraArgs);
-      final argList = _splitCommandLine(replacesedArgs);
+      final argList = shellSplit(replacesedArgs);
       final workingDirectory = p.join(
         CacheManager.cachePath,
         'local_runner_workdir',
