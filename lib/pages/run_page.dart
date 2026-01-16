@@ -407,7 +407,7 @@ class RunButton extends StatelessWidget {
     final judgeProvider = context.read<JudgeExecutionProvider>();
     return FilledButton.icon(
       onPressed: isRunning
-          ? () async => await judgeProvider.cancelAll()
+          ? () => judgeProvider.cancelAll()
           : canRun
           ? () {
               unawaited(

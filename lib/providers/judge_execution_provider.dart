@@ -214,7 +214,7 @@ class JudgeExecutionProvider extends ChangeNotifier {
   /// 取消所有
   Future<void> cancelAll() async {
     // 1. 告诉 JobManager 杀进程
-    await _jobManager.cancelAll();
+    unawaited(_jobManager.cancelAll());
 
     // 2. 取消订阅，防止后续回调更新 UI
     for (final sub in _subscriptions) {
