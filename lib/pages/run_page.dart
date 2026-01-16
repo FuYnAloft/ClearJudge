@@ -224,6 +224,9 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
                   // 状态文本
                   SummaryText(),
                   const Spacer(),
+                  // 清除按钮
+                  ClearButton(),
+                  const SizedBox(width: 12),
                   // 运行按钮
                   RunButton(),
                 ],
@@ -386,6 +389,27 @@ class RunButton extends StatelessWidget {
       icon: Icon(isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded),
       label: Text(isRunning ? "STOP JUDGE" : "RUN JUDGE"),
     );
+  }
+}
+
+class ClearButton extends StatelessWidget {
+  const ClearButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final canClear = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.items.isNotEmpty && !p.isRunning,
+    );
+    if (canClear) {
+      return FilledButton.icon(
+        onPressed: () {
+          context.read<JudgeExecutionProvider>().clear();
+        },
+        icon: const Icon(Icons.delete_outline_rounded),
+        label: const Text("CLEAR"),
+      );
+    }
+    return SizedBox.shrink();
   }
 }
 
