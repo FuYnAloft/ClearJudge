@@ -67,8 +67,8 @@ Future<RunResult> executeCommandWithInput(
     final List<dynamic> results = await allFutures.timeout(
       timeout ?? const Duration(minutes: 5),
       onTimeout: () {
-        // 超时时，尝试杀死进程（使用 SIGKILL）
-        process.kill(ProcessSignal.sigkill);
+        // 超时时，尝试杀死进程树
+        unawaited(killProcessTree(process));
         throw TimeoutException(
           'Command execution timed out after ${(timeout ?? const Duration(minutes: 5)).inSeconds} seconds.',
         );
@@ -103,6 +103,56 @@ Future<RunResult> executeCommandWithInput(
       Uint8List(0),
       utf8.encode(e.toString()),
     );
+  }
+}
+
+Future<void> killProcessTree(Process process) async {
+  final pid = process.pid;
+
+  // 在 Windows 上使用 taskkill 命令终止整个进程树
+  // /F: 强制终止  /T: 终止进程树  /PID: 指定进程ID
+  if (Platform.isWindows) {
+    try {
+      final result = await Process.run('taskkill', [
+        '/F',
+        '/T',
+        '/PID',
+        pid.toString(),
+      ], runInShell: false);
+      if (result.exitCode == 0) {
+        Log.d('Killed process tree with PID: $pid');
+      } else {
+        Log.w(
+          'Failed to kill process tree with PID: $pid. '
+          'Exit code: ${result.exitCode}, stderr: ${result.stderr}',
+        );
+      }
+    } catch (e) {
+      Log.e('Error using taskkill for process with PID: $pid: $e');
+      // 如果 taskkill 失败，尝试使用普通的 kill
+      process.kill(ProcessSignal.sigkill);
+    }
+  } else {
+    // 在 Linux/macOS 上，发送 SIGKILL 到进程组
+    // 使用负数 PID 来终止整个进程组
+    try {
+      final result = await Process.run(
+        'kill',
+        ['-9', '-$pid'], // 负号表示进程组
+        runInShell: false,
+      );
+      if (result.exitCode == 0) {
+        Log.d('Killed process group with PID: $pid');
+      } else {
+        Log.w('Failed to kill process group with PID: $pid');
+        // 尝试普通的 kill
+        process.kill(ProcessSignal.sigkill);
+      }
+    } catch (e) {
+      Log.e('Error using kill for process with PID: $pid: $e');
+      // 如果失败，尝试使用普通的 kill
+      process.kill(ProcessSignal.sigkill);
+    }
   }
 }
 
@@ -309,7 +359,7 @@ class LocalRunner extends CodeRunner {
     // 杀死所有正在运行的进程
     for (final entry in processesToKill.entries) {
       try {
-        await _killProcessTree(entry);
+        await killProcessTree(entry.value);
       } catch (e) {
         Log.e('Error killing process ${entry.key}: $e');
       }
@@ -318,58 +368,5 @@ class LocalRunner extends CodeRunner {
     Log.i(
       'Cancelled all running processes. Total cancelled: ${processesToKill.length}',
     );
-  }
-
-  Future<void> _killProcessTree(MapEntry<String, Process> entry) async {
-    final process = entry.value;
-    final pid = process.pid;
-
-    // 在 Windows 上使用 taskkill 命令终止整个进程树
-    // /F: 强制终止  /T: 终止进程树  /PID: 指定进程ID
-    if (Platform.isWindows) {
-      try {
-        final result = await Process.run('taskkill', [
-          '/F',
-          '/T',
-          '/PID',
-          pid.toString(),
-        ], runInShell: false);
-        if (result.exitCode == 0) {
-          Log.d('Killed process tree with ID: ${entry.key}, PID: $pid');
-        } else {
-          Log.w(
-            'Failed to kill process tree with ID: ${entry.key}, PID: $pid. '
-            'Exit code: ${result.exitCode}, stderr: ${result.stderr}',
-          );
-        }
-      } catch (e) {
-        Log.e('Error using taskkill for process ${entry.key}, PID: $pid: $e');
-        // 如果 taskkill 失败，尝试使用普通的 kill
-        process.kill(ProcessSignal.sigkill);
-      }
-    } else {
-      // 在 Linux/macOS 上，发送 SIGKILL 到进程组
-      // 使用负数 PID 来终止整个进程组
-      try {
-        final result = await Process.run(
-          'kill',
-          ['-9', '-$pid'], // 负号表示进程组
-          runInShell: false,
-        );
-        if (result.exitCode == 0) {
-          Log.d('Killed process group with ID: ${entry.key}, PID: $pid');
-        } else {
-          Log.w(
-            'Failed to kill process group with ID: ${entry.key}, PID: $pid',
-          );
-          // 尝试普通的 kill
-          process.kill(ProcessSignal.sigkill);
-        }
-      } catch (e) {
-        Log.e('Error using kill for process ${entry.key}, PID: $pid: $e');
-        // 如果失败，尝试使用普通的 kill
-        process.kill(ProcessSignal.sigkill);
-      }
-    }
   }
 }
