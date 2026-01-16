@@ -83,6 +83,7 @@ class RunPage extends StatelessWidget {
                     child: ControlCard(
                       title: 'Runner Config',
                       icon: Icons.tune,
+                      footer: ConcurrencySlider(),
                       child: RunnerConfigForm(),
                     ),
                   ),
@@ -188,6 +189,39 @@ class TestCasesFooter extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class ConcurrencySlider extends StatelessWidget {
+  const ConcurrencySlider({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final concurrency = context.select<RunConfigProvider, int>(
+      (p) => p.concurrencyLimit,
+    );
+
+    return Row(
+      children: [
+        const SizedBox(width: 16),
+        const Icon(Icons.speed_rounded, size: 16),
+        Text(" CONCURRENCY", style: Theme.of(context).textTheme.labelMedium),
+        Expanded(
+          child: Slider(
+            value: concurrency.toDouble(),
+            min: 1,
+            max: 16,
+            divisions: 15,
+            label: "$concurrency",
+            onChanged: (value) {
+              context.read<RunConfigProvider>().updateConcurrencyLimit(
+                value.toInt(),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
