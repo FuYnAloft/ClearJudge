@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -108,6 +109,17 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final seedColor = Colors.purple;
+
+    final ColorScheme lightColorScheme = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: .light,
+    );
+    final ColorScheme darkColorScheme = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: .dark,
+    );
+
     return MaterialApp(
       localizationsDelegates: [
         S.delegate,
@@ -122,19 +134,15 @@ class MyApp extends StatelessWidget {
       title: 'Clear Judge App',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.lightBlueAccent,
-          brightness: .light,
-        ),
+        colorScheme: lightColorScheme,
+        scaffoldBackgroundColor: lightColorScheme.surfaceContainerLowest,
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.lightBlueAccent,
-          brightness: .dark,
-        ),
+        colorScheme: darkColorScheme,
+        scaffoldBackgroundColor: darkColorScheme.surfaceContainerLowest,
       ),
-      themeMode: .dark,
+      themeMode: kDebugMode ? .light : .system,
       // 开发阶段暂时手动指定
       // 核心架构：使用 builder 在 Navigator 外层包裹 Shell
       builder: (context, child) {

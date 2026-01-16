@@ -51,7 +51,7 @@ class _HomePageState extends State<HomePage> {
         builder: (context, constraints) {
           if (constraints.maxWidth > 600) {
             return Container(
-              color: Theme.of(context).colorScheme.secondaryContainer,
+              color: Theme.of(context).colorScheme.surfaceContainerHigh,
               child: Row(
                 children: [
                   NavigationRail(

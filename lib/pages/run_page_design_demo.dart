@@ -20,7 +20,7 @@ class RunPageDesignDemo extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: colorScheme.surface,
+      backgroundColor: colorScheme.surfaceContainerLowest,
       body: CustomScrollView(
         slivers: [
           // === 1. 安全区避让 ===
@@ -31,8 +31,8 @@ class RunPageDesignDemo extends StatelessWidget {
           // === 2. Top Control Deck (输入与配置区) ===
           SliverToBoxAdapter(
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-              height: 360,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              height: 400,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -64,7 +64,7 @@ class RunPageDesignDemo extends StatelessWidget {
                       child: SourceSelectCard(),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   // 1.2 Test Cases (占 2 份宽)
                   Expanded(
                     flex: 3,
@@ -75,7 +75,7 @@ class RunPageDesignDemo extends StatelessWidget {
                       child: TestCaseSelectCard(),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 16),
                   // 1.3 Configuration (占 2 份宽)
                   Expanded(
                     flex: 4,
@@ -127,9 +127,8 @@ class RunPageDesignDemo extends StatelessWidget {
                       status: item.status,
                       timeUsed: item.timeUsed,
                       memoryUsedBytes: item.memoryUsedBytes,
-                      errorMessage:
-                          item.errorMessage ??
-                          item.diff?.toString(), // TODO: 实现 Diff 界面后这里只显示简报
+                      errorMessage: item.errorMessage ?? item.diff?.toString(),
+                      // TODO: 实现 Diff 界面后这里只显示简报
                       onTap: (item.diff != null)
                           ? () {
                               print(item.diff); // TODO: 真正实现查看 Diff 界面
@@ -159,9 +158,8 @@ class TestCasesFooter extends StatelessWidget {
           provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
       builder: (context, hasCases, notifier) {
         return Container(
-          width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          color: colorScheme.surfaceContainerHigh,
+          color: colorScheme.surfaceContainer,
           child: Row(
             children: [
               Expanded(
@@ -335,87 +333,79 @@ class SourceSelectCard extends StatelessWidget {
         if (!hasFile) {
           return InkWell(
             onTap: () => provider.pickFile(),
-            child: Container(
-              width: double.infinity,
-              height: double.infinity, // 填满 Card
-              color: colorScheme.surfaceContainerLowest, // 浅色背景
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.upload_file,
-                    size: 48,
-                    color: colorScheme.primary.withValues(alpha: 0.5),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.upload_file,
+                  size: 48,
+                  color: colorScheme.primary.withValues(alpha: 0.5),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  "Click to select source",
+                  style: TextStyle(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    "Click to select source",
-                    style: TextStyle(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    "Supports .cpp, .py, .java, etc.",
-                    style: TextStyle(color: colorScheme.outline, fontSize: 11),
-                  ),
-                ],
-              ),
+                ),
+                Text(
+                  "Supports .cpp, .py, .java, etc.",
+                  style: TextStyle(color: colorScheme.outline, fontSize: 11),
+                ),
+              ],
             ),
           );
         }
 
         // 如果有文件，显示文件信息
-        return Container(
-          color: colorScheme.surfaceContainerLowest,
-          child: Stack(
-            children: [
-              // 居中显示文件名
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.description_outlined,
-                      size: 56,
-                      color: colorScheme.secondary,
+        return Stack(
+          children: [
+            // 居中显示文件名
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.description_outlined,
+                    size: 56,
+                    color: colorScheme.secondary,
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
                     ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colorScheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        provider.fileName,
-                        style: TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.onSecondaryContainer,
-                        ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      provider.fileName,
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSecondaryContainer,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
+            ),
 
-              // 右下角重新选择按钮
-              Positioned(
-                bottom: 8,
-                right: 8,
-                child: TextButton.icon(
-                  onPressed: () => provider.pickFile(),
-                  icon: const Icon(Icons.change_circle_outlined, size: 16),
-                  label: const Text("Change"),
-                ),
+            // 右下角重新选择按钮
+            Positioned(
+              bottom: 8,
+              right: 8,
+              child: TextButton.icon(
+                onPressed: () => provider.pickFile(),
+                icon: const Icon(Icons.change_circle_outlined, size: 16),
+                label: const Text("Change"),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

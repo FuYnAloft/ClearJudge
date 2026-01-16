@@ -33,10 +33,10 @@ class ControlCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: colorScheme.outlineVariant),
       ),
-      color: colorScheme.surface,
+      color: colorScheme.surfaceContainer,
       clipBehavior: Clip.antiAlias,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // --- Header ---
           SizedBox(
@@ -74,7 +74,9 @@ class ControlCard extends StatelessWidget {
           const Divider(height: 1),
 
           // --- Body ---
-          Expanded(child: child),
+          Expanded(
+            child: Material(color: colorScheme.surface, child: child),
+          ),
 
           // --- Footer ---
           if (footer != null) ...[
