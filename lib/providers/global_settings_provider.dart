@@ -37,10 +37,17 @@ class GlobalSettingsProvider extends ChangeNotifier {
     _profiles = [
       RunnerProfile(
         id: 'python_local_default',
-        name: 'Python (Local)',
+        name: 'Python',
         type: .local,
         base: 'python',
         staticConfig: {'args_string': r'"$Source$" $Extra$'},
+      ),
+      RunnerProfile(
+        id: 'executable',
+        name: 'Executable File',
+        type: .local,
+        base: r'$Source$',
+        staticConfig: {'args_string': r'$Extra$'},
       ),
       if (Platform.isWindows)
         RunnerProfile(
