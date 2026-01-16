@@ -1,5 +1,5 @@
 ﻿import 'dart:collection';
-
+import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'package:clear_judge/models/runner_defs.dart';
@@ -37,11 +37,27 @@ class GlobalSettingsProvider extends ChangeNotifier {
     _profiles = [
       RunnerProfile(
         id: 'python_local_default',
-        name: 'Default Local (Python)',
-        type: RunnerType.local,
-        base: r'python',
-        staticConfig: {'args_string': r'"$Source$"'},
+        name: 'Python (Local)',
+        type: .local,
+        base: 'python',
+        staticConfig: {'args_string': r'"$Source$" $Extra$'},
       ),
+      if (Platform.isWindows)
+        RunnerProfile(
+          id: 'shell_command_cmd',
+          name: 'cmd (Shell command)',
+          type: .local,
+          base: 'cmd',
+          staticConfig: {'args_string': r"/c $Extra$"},
+        ),
+      if (Platform.isLinux || Platform.isMacOS)
+        RunnerProfile(
+          id: 'shell_command_bash',
+          name: 'bash (Shell command)',
+          type: .local,
+          base: 'bash',
+          staticConfig: {'args_string': r"-c '$Extra$'"},
+        ),
     ];
     notifyListeners();
   }

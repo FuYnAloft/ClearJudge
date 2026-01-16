@@ -122,7 +122,7 @@ class LocalRunner extends CodeRunner {
   @override
   Future<List<RunnerField>> getConfigurableFields({String? base}) async {
     // 本地运行器的字段是硬编码的
-    return const [
+    return [
       .new(
         key: 'args_string',
         label: 'Args',
@@ -141,7 +141,11 @@ class LocalRunner extends CodeRunner {
       .new(
         key: 'extra_args',
         label: 'Extra Arguments',
-        hint: 'Python不需要这个🤔',
+        hint: switch (base) {
+          'python' || 'python3' => 'python不需要这个😋',
+          'cmd' || 'bash' => '需要执行的命令',
+          _ => r'额外参数，可以在 $Extra$ 宏中使用',
+        },
         type: .text,
         scope: .run,
       ),
@@ -232,8 +236,7 @@ class LocalRunner extends CodeRunner {
         'case_${_uuid.v4()}',
       );
 
-      Log.d('$replacedExecutable\n$replacesedArgs');
-      Log.d(argList.toString());
+      Log.d('$replacedExecutable\n$argList');
 
       await Directory(workingDirectory).create(recursive: true);
 
