@@ -383,10 +383,8 @@ class RunButton extends StatelessWidget {
               );
             }
           : null,
-      icon: Icon(
-        judgeProvider.isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded,
-      ),
-      label: Text(judgeProvider.isRunning ? "STOP JUDGE" : "RUN JUDGE"),
+      icon: Icon(isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded),
+      label: Text(isRunning ? "STOP JUDGE" : "RUN JUDGE"),
     );
   }
 }
