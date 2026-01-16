@@ -221,24 +221,7 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
               child: Row(
                 children: [
                   // 状态文本
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        "Ready to judge",
-                        style: Theme.of(context).textTheme.labelMedium
-                            ?.copyWith(
-                              color: colorScheme.secondary,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      Text(
-                        "20 Test Cases loaded",
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
+                  SummaryText(),
                   const Spacer(),
                   // 运行按钮
                   RunButton(),
@@ -259,37 +242,95 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
   }
 }
 
-class RunButton extends StatelessWidget {
-  const RunButton({super.key});
+class SummaryText extends StatelessWidget {
+  const SummaryText({super.key});
 
-  /// 检查测评是否可以开始
-  bool canStartJudge({
-    required SourceProvider sourceProvider,
-    required TestCasesProvider casesProvider,
-    required RunConfigProvider configProvider,
-  }) {
-    final profile = configProvider.selectedProfile;
-    if (profile == null) return false;
+  (String hint, String detail) getSummary(BuildContext context) {
+    final isRunning = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.isRunning,
+    );
+    if (isRunning) {
+      final finished = context.select<JudgeExecutionProvider, int>(
+        (p) => p.finishedCount,
+      );
+      final total = context.select<JudgeExecutionProvider, int>(
+        (p) => p.casesCount,
+      );
+      return ('Judging in progress', '$finished / $total cases finished');
+    }
 
-    if (!sourceProvider.hasContent) return false;
+    final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
+    if (!sourceOk) {
+      return ('Not ready to judge', 'No source code');
+    }
 
-    final cases = casesProvider.pairedCases;
-    if (cases.isEmpty) return false;
+    final configOk = context.select<RunConfigProvider, bool>(
+      (p) => p.selectedProfile != null,
+    );
+    if (!configOk) {
+      return ('Not ready to judge', 'No runner profile selected');
+    }
 
-    return true;
+    final casesOk = context.select<TestCasesProvider, bool>(
+      (p) => p.pairedCases.isNotEmpty,
+    );
+    if (!casesOk) {
+      return ('Not ready to judge', 'No test cases loaded');
+    }
+
+    final isFinished = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.casesCount > 0,
+    );
+    if (isFinished) {
+      final summary = context.select<JudgeExecutionProvider, Summary>(
+        (p) => p.summary,
+      );
+      final accepted = summary.ac;
+      final total = summary.total;
+      return ('Judgment completed', 'Accepted: $accepted / $total');
+    }
+
+    final casesPaired = context.select<TestCasesProvider, int>(
+      (p) => p.pairedCases.length,
+    );
+    return ('Ready to judge', '$casesPaired Test Cases loaded');
   }
 
   @override
   Widget build(BuildContext context) {
+    final (hint, detail) = getSummary(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          hint,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: colorScheme.secondary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(detail, style: Theme.of(context).textTheme.labelMedium),
+      ],
+    );
+  }
+}
+
+class RunButton extends StatelessWidget {
+  const RunButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
     // 获取每个provider的准备状态
-    final profileOk = context.select<SourceProvider, bool>((p) => p.hasContent);
+    final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
     final casesOk = context.select<TestCasesProvider, bool>(
       (p) => p.pairedCases.isNotEmpty,
     );
     final configOk = context.select<RunConfigProvider, bool>(
       (p) => p.selectedProfile != null,
     );
-    final canRun = profileOk && casesOk && configOk;
+    final canRun = sourceOk && casesOk && configOk;
 
     final isRunning = context.select<JudgeExecutionProvider, bool>(
       (p) => p.isRunning,

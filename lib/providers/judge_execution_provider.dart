@@ -11,6 +11,7 @@ import 'package:clear_judge/models/run_status.dart';
 import 'package:clear_judge/models/test_case.dart';
 import 'package:clear_judge/services/job_manager.dart';
 import 'package:clear_judge/services/judger_service.dart';
+import 'package:more/collection.dart';
 
 import 'run_config_provider.dart';
 import 'source_provider.dart';
@@ -78,14 +79,11 @@ class JudgeExecutionProvider extends ChangeNotifier {
   /// 获取只读的结果列表
   List<CaseExecutionState> get items => UnmodifiableListView(_executionItems);
 
-  /// 获取总体进度 (0.0 ~ 1.0)
-  double get progress {
-    if (_executionItems.isEmpty) return 0.0;
-    final finishedCount = _executionItems
-        .where((e) => e.status.isFinished)
-        .length;
-    return finishedCount / _executionItems.length;
-  }
+  /// 已完成的数量
+  int get finishedCount => _executionItems.count((e) => e.status.isFinished);
+
+  /// 总测试点数量
+  int get casesCount => _executionItems.length;
 
   Summary get summary {
     int ac = 0, wa = 0, tle = 0, re = 0;
