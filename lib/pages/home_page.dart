@@ -1,7 +1,6 @@
 ﻿import 'package:flutter/material.dart';
-import 'bank_page.dart';
 import 'run_page.dart';
-import 'run_page_design_demo.dart';
+import 'bank_page.dart';
 import '../navigation/nav_config.dart';
 
 class HomePage extends StatefulWidget {
@@ -19,7 +18,6 @@ class _HomePageState extends State<HomePage> {
     Widget page = switch (selectedIndex) {
       0 => const RunPage(),
       1 => const BankPage(),
-      2 => const RunPageDesignDemo(),
       _ => const Center(child: Text('404')),
     };
     final borderRadius = 24.0;

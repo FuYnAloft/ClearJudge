@@ -4,5 +4,5 @@ class BankPage extends StatelessWidget {
   const BankPage({super.key});
 
   @override
-  Widget build(BuildContext context) => throw UnimplementedError();
+  Widget build(BuildContext context) => Center(child: Text('还没做完喵~'));
 }

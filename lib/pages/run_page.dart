@@ -1,10 +1,563 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:async';
+
+import 'package:clear_judge/providers/judge_execution_provider.dart';
+import 'package:clear_judge/providers/run_config_provider.dart';
+import 'package:clear_judge/providers/source_provider.dart';
+import 'package:clear_judge/providers/test_cases_provider.dart';
+import 'package:clear_judge/widgets/control_card.dart';
+import 'package:clear_judge/widgets/multi_segment_progress.dart';
+import 'package:clear_judge/widgets/provider_action.dart';
+import 'package:clear_judge/widgets/runner_config_form.dart';
+import 'package:flutter/material.dart';
+
+import 'package:clear_judge/widgets/case_monitor_card.dart';
+import 'package:provider/provider.dart';
 
 class RunPage extends StatelessWidget {
   const RunPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Center(child: Text('Run Page'));
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      backgroundColor: colorScheme.surfaceContainerLowest,
+      body: CustomScrollView(
+        slivers: [
+          // === 1. 安全区避让 ===
+          SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.of(context).padding.top),
+          ),
+
+          // === 2. Top Control Deck (输入与配置区) ===
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              height: 400,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1.1 Source Code (占 3 份宽)
+                  Expanded(
+                    flex: 3,
+                    child: ControlCard(
+                      title: 'Source Code',
+                      icon: Icons.code,
+                      actions: [
+                        ProviderAction<SourceProvider, bool>(
+                          selector: (provider) => provider.hasContent,
+                          builder: (context, hasContent, notifier) {
+                            return hasContent
+                                ? IconButton(
+                                    padding: .zero,
+                                    onPressed: notifier.clear,
+                                    icon: const Icon(
+                                      Icons.delete_outlined,
+                                      size: 20,
+                                    ),
+                                    color: Theme.of(context).colorScheme.error,
+                                    tooltip: "Clear Source",
+                                  )
+                                : SizedBox.shrink();
+                          },
+                        ),
+                      ],
+                      child: SourceSelectCard(),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  // 1.2 Test Cases (占 2 份宽)
+                  Expanded(
+                    flex: 3,
+                    child: ControlCard(
+                      title: 'Test Data',
+                      icon: Icons.folder_zip_outlined,
+                      footer: TestCasesFooter(colorScheme: colorScheme),
+                      child: TestCaseSelectCard(),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  // 1.3 Configuration (占 2 份宽)
+                  Expanded(
+                    flex: 4,
+                    child: ControlCard(
+                      title: 'Runner Config',
+                      icon: Icons.tune,
+                      child: RunnerConfigForm(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // === 3. Action Bar (操作条) - 吸顶效果 ===
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _ActionBarDelegate(colorScheme: colorScheme),
+          ),
+
+          // === 4. Result Matrix (结果区) ===
+          SliverPadding(
+            padding: const EdgeInsets.all(16),
+            sliver: Consumer<JudgeExecutionProvider>(
+              builder: (context, provider, child) {
+                final items = provider.items;
+
+                if (items.isEmpty) {
+                  return SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      alignment: Alignment.center,
+                      child: const Text("Waiting for run..."),
+                    ),
+                  );
+                }
+
+                return SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 230,
+                    childAspectRatio: 1.5,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    final item = items[index];
+                    return CaseMonitorCard(
+                      name: item.testCase.name,
+                      status: item.status,
+                      timeUsed: item.timeUsed,
+                      memoryUsedBytes: item.memoryUsedBytes,
+                      errorMessage: item.errorMessage ?? item.diff?.toString(),
+                      // TODO: 实现 Diff 界面后这里只显示简报
+                      onTap: (item.diff != null)
+                          ? () {
+                              print(item.diff); // TODO: 真正实现查看 Diff 界面
+                            }
+                          : null,
+                    );
+                  }, childCount: items.length),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class TestCasesFooter extends StatelessWidget {
+  const TestCasesFooter({super.key, required this.colorScheme});
+
+  final ColorScheme colorScheme;
+
+  @override
+  Widget build(BuildContext context) {
+    return ProviderAction<TestCasesProvider, bool>(
+      selector: (provider) =>
+          provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
+      builder: (context, hasCases, notifier) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          color: colorScheme.surfaceContainer,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => notifier.pickFiles(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text("Add"),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ),
+              if (hasCases) ...[
+                const VerticalDivider(width: 8, indent: 4, endIndent: 4),
+                IconButton(
+                  onPressed: () => notifier.clear(),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  tooltip: "Clear All",
+                  style: IconButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: colorScheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+// === ActionBar吸顶委托 ===
+class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
+  final ColorScheme colorScheme;
+
+  const _ActionBarDelegate({required this.colorScheme});
+
+  @override
+  double get minExtent => 80.0; // 最小高度
+
+  @override
+  double get maxExtent => 80.0; // 最大高度
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      color: colorScheme.surface,
+      child: Column(
+        children: [
+          // ActionBar内容
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              child: Row(
+                children: [
+                  // 状态文本
+                  SummaryText(),
+                  const Spacer(),
+                  // 运行按钮
+                  RunButton(),
+                ],
+              ),
+            ),
+          ),
+          // 进度条
+          SummaryIndicator(),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
+    return oldDelegate != this;
+  }
+}
+
+class SummaryIndicator extends StatelessWidget {
+  const SummaryIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final summay = context.select<JudgeExecutionProvider, Summary>(
+      (p) => p.summary,
+    );
+    if (summay.total == 0) {
+      return MultiSegmentProgress(
+        total: 1.0,
+        segments: const [
+          .new(value: 0, color: Colors.green),
+          .new(value: 0, color: Colors.red),
+          .new(value: 0, color: Colors.orange),
+          .new(value: 0, color: Colors.purple),
+        ],
+      );
+    }
+
+    return MultiSegmentProgress(
+      total: summay.total,
+      segments: [
+        .new(value: summay.ac, color: Colors.green),
+        .new(value: summay.wa, color: Colors.red),
+        .new(value: summay.tle, color: Colors.orange),
+        .new(value: summay.re, color: Colors.purple),
+      ],
+    );
+  }
+}
+
+class SummaryText extends StatelessWidget {
+  const SummaryText({super.key});
+
+  (String hint, String detail) getSummary(BuildContext context) {
+    final isRunning = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.isRunning,
+    );
+    if (isRunning) {
+      final finished = context.select<JudgeExecutionProvider, int>(
+        (p) => p.finishedCount,
+      );
+      final total = context.select<JudgeExecutionProvider, int>(
+        (p) => p.casesCount,
+      );
+      return ('Judging in progress', '$finished / $total cases finished');
+    }
+
+    final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
+    if (!sourceOk) {
+      return ('Not ready to judge', 'No source code');
+    }
+
+    final configOk = context.select<RunConfigProvider, bool>(
+      (p) => p.selectedProfile != null,
+    );
+    if (!configOk) {
+      return ('Not ready to judge', 'No runner profile selected');
+    }
+
+    final casesOk = context.select<TestCasesProvider, bool>(
+      (p) => p.pairedCases.isNotEmpty,
+    );
+    if (!casesOk) {
+      return ('Not ready to judge', 'No test cases loaded');
+    }
+
+    final isFinished = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.casesCount > 0,
+    );
+    if (isFinished) {
+      final summary = context.select<JudgeExecutionProvider, Summary>(
+        (p) => p.summary,
+      );
+      final accepted = summary.ac;
+      final total = summary.total;
+      return ('Judgment completed', 'Accepted: $accepted / $total');
+    }
+
+    final casesPaired = context.select<TestCasesProvider, int>(
+      (p) => p.pairedCases.length,
+    );
+    return ('Ready to judge', '$casesPaired Test Cases loaded');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (hint, detail) = getSummary(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          hint,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: colorScheme.secondary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(detail, style: Theme.of(context).textTheme.labelMedium),
+      ],
+    );
+  }
+}
+
+class RunButton extends StatelessWidget {
+  const RunButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // 获取每个provider的准备状态
+    final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
+    final casesOk = context.select<TestCasesProvider, bool>(
+      (p) => p.pairedCases.isNotEmpty,
+    );
+    final configOk = context.select<RunConfigProvider, bool>(
+      (p) => p.selectedProfile != null,
+    );
+    final canRun = sourceOk && casesOk && configOk;
+
+    final isRunning = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.isRunning,
+    );
+    final judgeProvider = context.read<JudgeExecutionProvider>();
+    return FilledButton.icon(
+      onPressed: isRunning
+          ? () async => await judgeProvider.cancelAll()
+          : canRun
+          ? () {
+              unawaited(
+                judgeProvider.startJudge(
+                  sourceProvider: context.read<SourceProvider>(),
+                  casesProvider: context.read<TestCasesProvider>(),
+                  configProvider: context.read<RunConfigProvider>(),
+                ),
+              );
+            }
+          : null,
+      icon: Icon(
+        judgeProvider.isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded,
+      ),
+      label: Text(judgeProvider.isRunning ? "STOP JUDGE" : "RUN JUDGE"),
+    );
+  }
+}
+
+// --- 源代码选择卡片 ---
+class SourceSelectCard extends StatelessWidget {
+  const SourceSelectCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Consumer<SourceProvider>(
+      builder: (context, provider, _) {
+        final hasFile = provider.hasFile;
+
+        // 如果没有文件，显示点击上传样式
+        if (!hasFile) {
+          return InkWell(
+            onTap: () => provider.pickFile(),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.upload_file,
+                  size: 48,
+                  color: colorScheme.primary.withValues(alpha: 0.5),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  "Click to select source",
+                  style: TextStyle(
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  "Supports .cpp, .py, .java, etc.",
+                  style: TextStyle(color: colorScheme.outline, fontSize: 11),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // 如果有文件，显示文件信息
+        return Stack(
+          children: [
+            // 居中显示文件名
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.description_outlined,
+                    size: 56,
+                    color: colorScheme.secondary,
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      provider.fileName,
+                      style: TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // 右下角重新选择按钮
+            Positioned(
+              bottom: 8,
+              right: 8,
+              child: TextButton.icon(
+                onPressed: () => provider.pickFile(),
+                icon: const Icon(Icons.change_circle_outlined, size: 16),
+                label: const Text("Change"),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+// --- 测试用例选择卡片 ---
+class TestCaseSelectCard extends StatelessWidget {
+  const TestCaseSelectCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Consumer<TestCasesProvider>(
+      builder: (context, provider, _) {
+        if (provider.isLoading) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final pairedCount = provider.pairedCases.length;
+        final orphanCount = provider.orphanCases.length;
+        final hasCases = pairedCount > 0 || orphanCount > 0;
+
+        return InkWell(
+          onTap: () => provider.pickFiles(), // 点击空白处也能加文件
+          child: Center(
+            child: hasCases
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        "$pairedCount",
+                        style: TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.primary,
+                          height: 1,
+                        ),
+                      ),
+                      Text(
+                        "Pairs Ready",
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                      if (orphanCount > 0)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8.0),
+                          child: Text(
+                            "$orphanCount orphans unmatched",
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: colorScheme.error,
+                            ),
+                          ),
+                        ),
+                    ],
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.folder_zip_outlined,
+                        size: 48,
+                        color: colorScheme.outline.withValues(alpha: 0.5),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        "No Test Cases",
+                        style: TextStyle(color: colorScheme.outline),
+                      ),
+                    ],
+                  ),
+          ),
+        );
+      },
+    );
   }
 }
