@@ -37,7 +37,7 @@ class RunPage extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1.1 Source Code (占 3 份宽)
+                  // 1.1 Source Code (占 2 份宽)
                   Expanded(
                     flex: 3,
                     child: ControlCard(
@@ -72,12 +72,12 @@ class RunPage extends StatelessWidget {
                     child: ControlCard(
                       title: 'Test Data',
                       icon: Icons.folder_zip_outlined,
-                      footer: TestCasesFooter(colorScheme: colorScheme),
+                      footer: TestCasesFooter(),
                       child: TestCaseSelectCard(),
                     ),
                   ),
                   const SizedBox(width: 16),
-                  // 1.3 Configuration (占 2 份宽)
+                  // 1.3 Configuration (占 3 份宽)
                   Expanded(
                     flex: 4,
                     child: ControlCard(
@@ -148,12 +148,11 @@ class RunPage extends StatelessWidget {
 }
 
 class TestCasesFooter extends StatelessWidget {
-  const TestCasesFooter({super.key, required this.colorScheme});
-
-  final ColorScheme colorScheme;
+  const TestCasesFooter({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return ProviderAction<TestCasesProvider, bool>(
       selector: (provider) =>
           provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
