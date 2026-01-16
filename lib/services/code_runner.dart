@@ -16,11 +16,15 @@ class RunRequest {
   /// 合并后的所有配置 (Static + Dynamic)
   final Map<String, dynamic> config;
 
+  /// 唯一的批次 ID，用于标识一整次运行
+  final String batchId;
+
   RunRequest({
     required this.source,
     required this.inputPath,
     required this.base,
     required this.config,
+    required this.batchId,
   });
 }
 

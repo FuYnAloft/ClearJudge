@@ -77,6 +77,7 @@ class JobManager {
     required Map<String, dynamic> dynamicValues, // 传入运行页填写的动态值
     required String source,
     required String inputPath,
+    required String batchId,
   }) {
     // 1. 合并配置: Static (Settings) + Dynamic (Run Page)
     final mergedConfig = {...profile.staticConfig, ...dynamicValues};
@@ -86,6 +87,7 @@ class JobManager {
       inputPath: inputPath,
       base: profile.base,
       config: mergedConfig,
+      batchId: batchId,
     );
 
     // 2. 获取对应的执行器

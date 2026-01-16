@@ -12,6 +12,7 @@ import 'package:clear_judge/models/test_case.dart';
 import 'package:clear_judge/services/job_manager.dart';
 import 'package:clear_judge/services/judger_service.dart';
 import 'package:more/collection.dart';
+import 'package:uuid/uuid.dart';
 
 import 'run_config_provider.dart';
 import 'source_provider.dart';
@@ -59,6 +60,7 @@ class Summary extends Equatable {
 }
 
 class JudgeExecutionProvider extends ChangeNotifier {
+  static const _uuid = Uuid();
   final JobManager _jobManager;
   final JudgerService _judgerService = JudgerService();
 
@@ -155,6 +157,9 @@ class JudgeExecutionProvider extends ChangeNotifier {
         .toList();
     notifyListeners();
 
+    // 生成批次 ID
+    final batchId = _uuid.v7();
+
     // 3. 批量提交任务
     for (int i = 0; i < _executionItems.length; i++) {
       final item = _executionItems[i];
@@ -167,6 +172,7 @@ class JudgeExecutionProvider extends ChangeNotifier {
           dynamicValues: configProvider.currentConfig,
           source: sourcePath,
           inputPath: testCase.inputPath!,
+          batchId: batchId,
         );
 
         item.jobId = jobId;

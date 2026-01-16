@@ -154,7 +154,12 @@ class LocalRunner extends CodeRunner {
   }
 
   /// 宏替换逻辑，也可以替换可执行
-  static String macroReplace(String args, String source, [String extra = '']) {
+  static String macroReplace(
+    String args,
+    String source, [
+    String extra = '',
+    String batch = '',
+  ]) {
     // 先单独处理 $Extra$
     final extraRegExp = RegExp(r'\$Extra\$');
     final replaced1 = args.replaceAllMapped(extraRegExp, (Match match) {
@@ -170,8 +175,8 @@ class LocalRunner extends CodeRunner {
 
     String? random;
 
-    // 匹配 $Source$ 或 $Random$
-    final macroRegExp = RegExp(r'\$(Source|Random)\$');
+    // 匹配 $Source$ 或 $Random$ 或 $Batch$
+    final macroRegExp = RegExp(r'\$(Source|Random|Batch)\$');
     final replaced2 = replaced1.replaceAllMapped(macroRegExp, (Match match) {
       final macro = match.group(0)!;
       switch (macro) {
@@ -180,6 +185,8 @@ class LocalRunner extends CodeRunner {
         case r'$Random$':
           random ??= _uuid.v4();
           return random!;
+        case r'$Batch$':
+          return batch;
         default:
           Log.e('Mistake in macro matching in step 2: matched $macro');
           return macro;
@@ -195,6 +202,7 @@ class LocalRunner extends CodeRunner {
     final String source = request.source;
     final String inputPath = request.inputPath;
     final executable = request.base;
+    final String batchId = request.batchId;
     final String argumentsString = (request.config['args_string'] is String)
         ? request.config['args_string'] as String
         : '';
@@ -228,7 +236,12 @@ class LocalRunner extends CodeRunner {
     try {
       // 进行宏替换并拆分参数
       final replacedExecutable = macroReplace(executable, source);
-      final replacesedArgs = macroReplace(argumentsString, source, extraArgs);
+      final replacesedArgs = macroReplace(
+        argumentsString,
+        source,
+        extraArgs,
+        batchId,
+      );
       final argList = shellSplit(replacesedArgs);
       final workingDirectory = p.join(
         CacheManager.cachePath,
