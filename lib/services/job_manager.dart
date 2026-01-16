@@ -44,7 +44,7 @@ class JobManager {
   // 状态流控制器缓存 (用于 watch)
   final Map<String, StreamController<RunResult>> _controllers = {};
 
-  JobManager({int concurrencyLimit = 2})
+  JobManager({int concurrencyLimit = 4})
     : _concurrencyLimit = concurrencyLimit,
       assert(concurrencyLimit > 0, 'Concurrency limit must be positive');
 
@@ -61,7 +61,7 @@ class JobManager {
   bool get isIdle => _currentRunning == 0 && _queue.isEmpty;
 
   /// 设置新的并发限制
-  void setConcurrencyLimit(int newLimit) {
+  void updateConcurrencyLimit(int newLimit) {
     assert(newLimit > 0, 'Concurrency limit must be positive');
     _concurrencyLimit = newLimit;
 

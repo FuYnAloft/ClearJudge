@@ -45,9 +45,9 @@ class RunConfigProvider extends ChangeNotifier {
   int get concurrencyLimit => _jobManager.concurrencyLimit;
 
   /// 设置并发限制
-  void setConcurrencyLimit(int limit) {
+  void updateConcurrencyLimit(int limit) {
     if (limit > 0 && limit != _jobManager.concurrencyLimit) {
-      _jobManager.setConcurrencyLimit(limit);
+      _jobManager.updateConcurrencyLimit(limit);
       notifyListeners();
     }
   }
