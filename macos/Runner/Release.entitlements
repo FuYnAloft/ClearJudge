@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>com.apple.security.app-sandbox</key>
-	<true/>
+	<false/>
     <!-- 允许访问用户选择的文件（包括拖拽和点击选择） -->
     <key>com.apple.security.files.user-selected.read-only</key>
     <true/>
