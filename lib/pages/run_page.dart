@@ -287,20 +287,8 @@ class SummaryIndicator extends StatelessWidget {
     final summay = context.select<JudgeExecutionProvider, Summary>(
       (p) => p.summary,
     );
-    if (summay.total == 0) {
-      return MultiSegmentProgress(
-        total: 1.0,
-        segments: const [
-          .new(value: 0, color: Colors.green),
-          .new(value: 0, color: Colors.red),
-          .new(value: 0, color: Colors.orange),
-          .new(value: 0, color: Colors.purple),
-        ],
-      );
-    }
-
     return MultiSegmentProgress(
-      total: summay.total,
+      total: summay.total, // MultiSegmentProgress里面会处理 total 为 0 的情况
       segments: [
         .new(value: summay.ac, color: Colors.green),
         .new(value: summay.wa, color: Colors.red),
