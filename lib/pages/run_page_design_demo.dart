@@ -5,6 +5,7 @@ import 'package:clear_judge/providers/run_config_provider.dart';
 import 'package:clear_judge/providers/source_provider.dart';
 import 'package:clear_judge/providers/test_cases_provider.dart';
 import 'package:clear_judge/widgets/control_card.dart';
+import 'package:clear_judge/widgets/multi_segment_progress.dart';
 import 'package:clear_judge/widgets/provider_action.dart';
 import 'package:clear_judge/widgets/runner_config_form.dart';
 import 'package:flutter/material.dart';
@@ -230,7 +231,7 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
             ),
           ),
           // 进度条
-          const LinearProgressIndicator(value: 0.0),
+          SummaryIndicator(),
         ],
       ),
     );
@@ -239,6 +240,38 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
     return oldDelegate != this;
+  }
+}
+
+class SummaryIndicator extends StatelessWidget {
+  const SummaryIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final summay = context.select<JudgeExecutionProvider, Summary>(
+      (p) => p.summary,
+    );
+    if (summay.total == 0) {
+      return MultiSegmentProgress(
+        total: 1.0,
+        segments: const [
+          .new(value: 0, color: Colors.green),
+          .new(value: 0, color: Colors.red),
+          .new(value: 0, color: Colors.orange),
+          .new(value: 0, color: Colors.purple),
+        ],
+      );
+    }
+
+    return MultiSegmentProgress(
+      total: summay.total,
+      segments: [
+        .new(value: summay.ac, color: Colors.green),
+        .new(value: summay.wa, color: Colors.red),
+        .new(value: summay.tle, color: Colors.orange),
+        .new(value: summay.re, color: Colors.purple),
+      ],
+    );
   }
 }
 
