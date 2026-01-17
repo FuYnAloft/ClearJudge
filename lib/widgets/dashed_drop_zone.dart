@@ -6,13 +6,13 @@ class DashedDropZone extends StatefulWidget {
   final Widget child;
 
   /// 接收到文件时的回调
-  final Function(DropDoneDetails) onDragDone;
+  final void Function(DropDoneDetails) onDragDone;
 
   /// 可选：拖拽进入
-  final Function(DropEventDetails)? onDragEntered;
+  final void Function(DropEventDetails)? onDragEntered;
 
   /// 可选：拖拽离开
-  final Function(DropEventDetails)? onDragExited;
+  final void Function(DropEventDetails)? onDragExited;
 
   // --- 样式参数 ---
   final Color? dashColor;
