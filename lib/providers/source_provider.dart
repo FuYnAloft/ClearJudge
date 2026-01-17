@@ -21,6 +21,12 @@ class SourceProvider extends ChangeNotifier {
 
   bool get hasContent => _filePath != null || fileContent != null;
 
+  (String baseName, String extension) get fileNameParts {
+    final ext = p.extension(fileName);
+    final base = p.basenameWithoutExtension(fileName);
+    return (base, ext);
+  }
+
   Future<String?> getFilePath([bool saveTemp = true]) async {
     if (saveTemp && _filePath == null && fileContent != null) {
       await saveToTempFile(); // 保存到临时文件

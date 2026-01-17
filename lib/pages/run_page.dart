@@ -5,6 +5,7 @@ import 'package:clear_judge/providers/run_config_provider.dart';
 import 'package:clear_judge/providers/source_provider.dart';
 import 'package:clear_judge/providers/test_cases_provider.dart';
 import 'package:clear_judge/widgets/control_card.dart';
+import 'package:clear_judge/widgets/dialogs/rename_dialog.dart';
 import 'package:clear_judge/widgets/multi_segment_progress.dart';
 import 'package:clear_judge/widgets/provider_action.dart';
 import 'package:clear_judge/widgets/runner_config_form.dart';
@@ -124,7 +125,79 @@ class SourceCodeCard extends StatelessWidget {
             tooltip: "Clear Source",
           ),
       ],
+      footer: hasContent ? SourceRenameFooter() : null,
       child: SourceCodeCardBody(),
+    );
+  }
+}
+
+class SourceRenameFooter extends StatelessWidget {
+  const SourceRenameFooter({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final (baseName, extension) = context
+        .select<SourceProvider, (String, String)>((p) => p.fileNameParts);
+
+    final colorScheme = Theme.of(context).colorScheme;
+    final textStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
+      color: colorScheme.onPrimary,
+      height: 1.0,
+      leadingDistribution: .even,
+    );
+    return Padding(
+      padding: .symmetric(horizontal: 8, vertical: 0),
+      child: Align(
+        alignment: .centerRight,
+        child: Container(
+          decoration: BoxDecoration(
+            color: colorScheme.primary,
+            borderRadius: .all(.circular(10)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
+          child: Row(
+            mainAxisSize: .min,
+            children: [
+              IconButton(
+                padding: .all(6),
+                constraints: const BoxConstraints(),
+                onPressed: () async {
+                  final (String, String)? result =
+                      await showDialog<(String, String)>(
+                        context: context,
+                        builder: (context) => RenameDialog(
+                          baseName: baseName,
+                          extension: extension.startsWith('.')
+                              ? extension.substring(1)
+                              : extension,
+                        ),
+                      );
+                  if (result != null) {
+                    final (newBaseName, newExt) = result;
+                    if (!context.mounted) return;
+                    await context.read<SourceProvider>().renameFile(
+                      name: newBaseName,
+                      ext: newExt,
+                    );
+                  }
+                },
+                icon: Icon(Icons.edit, size: 14, color: colorScheme.onPrimary),
+                tooltip: 'Rename Source File',
+              ),
+              Flexible(
+                child: Text(
+                  baseName,
+                  style: textStyle,
+                  overflow: .ellipsis,
+                  maxLines: 1,
+                ),
+              ),
+              Text(extension, style: textStyle, maxLines: 1),
+              const SizedBox(width: 6),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
