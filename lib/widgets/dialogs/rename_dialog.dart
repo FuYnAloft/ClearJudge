@@ -79,7 +79,7 @@ class _RenameDialogState extends State<RenameDialog> {
     }
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.transparent,
       child: Container(
@@ -191,7 +191,7 @@ class _RenameDialogState extends State<RenameDialog> {
                   onPressed: _submit,
                   style: FilledButton.styleFrom(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 24,
