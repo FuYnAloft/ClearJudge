@@ -55,7 +55,7 @@ class _RenameDialogState extends State<RenameDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final tertiaryColor = Theme.of(context).colorScheme.tertiary;
+    final colorScheme = Theme.of(context).colorScheme;
 
     // 统一定义输入框的 Decoration，保证高度一致
     InputDecoration getInputDecoration(String label, {Widget? suffix}) {
@@ -66,8 +66,8 @@ class _RenameDialogState extends State<RenameDialog> {
         // 这样我们就能算出那个"点"应该放多高
         contentPadding: const EdgeInsets.only(top: 4, bottom: 8),
         border: const UnderlineInputBorder(),
-        enabledBorder: const UnderlineInputBorder(
-          borderSide: BorderSide(color: Colors.black26),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: colorScheme.outline.withOpacity(0.4)),
         ),
         suffixIcon: suffix,
         // 调整 suffix 图标的约束，防止它把输入框撑高
@@ -80,7 +80,7 @@ class _RenameDialogState extends State<RenameDialog> {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      backgroundColor: Colors.white,
+      backgroundColor: colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       child: Container(
         width: 440,
@@ -105,7 +105,6 @@ class _RenameDialogState extends State<RenameDialog> {
                 Expanded(
                   child: TextField(
                     controller: baseNameCtrl,
-                    autofocus: true,
                     onSubmitted: (_) => _submit(),
                     decoration: getInputDecoration('Filename'),
                   ),
@@ -122,7 +121,7 @@ class _RenameDialogState extends State<RenameDialog> {
                     style: TextStyle(
                       fontSize: 18, // 字体改小，不再那么突兀
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey.shade600,
+                      color: colorScheme.onSurfaceVariant,
                       height: 1.0, // 消除文字额外的行高影响
                     ),
                   ),
@@ -133,9 +132,10 @@ class _RenameDialogState extends State<RenameDialog> {
                   width: 90,
                   child: TextField(
                     controller: extCtrl,
+                    autofocus: true,
                     onSubmitted: (_) => _submit(),
                     style: TextStyle(
-                      color: tertiaryColor,
+                      color: colorScheme.tertiary,
                       fontWeight: FontWeight.w600,
                     ),
                     decoration: getInputDecoration(
@@ -145,13 +145,14 @@ class _RenameDialogState extends State<RenameDialog> {
                         icon: Icon(
                           Icons.arrow_drop_down,
                           size: 18,
-                          color: tertiaryColor,
+                          color: colorScheme.tertiary,
                         ),
                         onSelected: (String value) {
                           setState(() {
                             extCtrl.text = value;
                           });
                         },
+                        tooltip: 'extension suggestions',
                         itemBuilder: (BuildContext context) {
                           return recommendExts.map((String choice) {
                             return PopupMenuItem<String>(
@@ -161,7 +162,7 @@ class _RenameDialogState extends State<RenameDialog> {
                                 choice,
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: tertiaryColor,
+                                  color: colorScheme.tertiary,
                                 ),
                               ),
                             );
@@ -181,9 +182,9 @@ class _RenameDialogState extends State<RenameDialog> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text(
+                  child: Text(
                     'Cancel',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
                 ),
                 const SizedBox(width: 12),
