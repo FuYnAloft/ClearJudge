@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:clear_judge/widgets/case_monitor_card.dart';
 import 'package:provider/provider.dart';
 
+// === 主运行页面 ===
 class RunPage extends StatelessWidget {
   const RunPage({super.key});
 
@@ -38,55 +39,13 @@ class RunPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // 1.1 Source Code (占 2 份宽)
-                  Expanded(
-                    flex: 3,
-                    child: ControlCard(
-                      title: 'Source Code',
-                      icon: Icons.code,
-                      actions: [
-                        ProviderAction<SourceProvider, bool>(
-                          selector: (provider) => provider.hasContent,
-                          builder: (context, hasContent, notifier) {
-                            return hasContent
-                                ? IconButton(
-                                    padding: .zero,
-                                    onPressed: notifier.clear,
-                                    icon: const Icon(
-                                      Icons.delete_outlined,
-                                      size: 20,
-                                    ),
-                                    color: Theme.of(context).colorScheme.error,
-                                    tooltip: "Clear Source",
-                                  )
-                                : SizedBox.shrink();
-                          },
-                        ),
-                      ],
-                      child: SourceSelectCard(),
-                    ),
-                  ),
+                  Expanded(flex: 3, child: SourceCodeCard()),
                   const SizedBox(width: 16),
                   // 1.2 Test Cases (占 2 份宽)
-                  Expanded(
-                    flex: 3,
-                    child: ControlCard(
-                      title: 'Test Data',
-                      icon: Icons.folder_zip_outlined,
-                      footer: TestCasesFooter(),
-                      child: TestCaseSelectCard(),
-                    ),
-                  ),
+                  Expanded(flex: 3, child: TestCasesCard()),
                   const SizedBox(width: 16),
                   // 1.3 Configuration (占 3 份宽)
-                  Expanded(
-                    flex: 4,
-                    child: ControlCard(
-                      title: 'Runner Config',
-                      icon: Icons.tune,
-                      footer: ConcurrencySlider(),
-                      child: RunnerConfigForm(),
-                    ),
-                  ),
+                  Expanded(flex: 4, child: RunConfigCard()),
                 ],
               ),
             ),
@@ -101,46 +60,7 @@ class RunPage extends StatelessWidget {
           // === 4. Result Matrix (结果区) ===
           SliverPadding(
             padding: const EdgeInsets.all(16),
-            sliver: Consumer<JudgeExecutionProvider>(
-              builder: (context, provider, child) {
-                final items = provider.items;
-
-                if (items.isEmpty) {
-                  return SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Container(
-                      alignment: Alignment.center,
-                      child: const Text("Waiting for run..."),
-                    ),
-                  );
-                }
-
-                return SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 230,
-                    childAspectRatio: 1.5,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  delegate: SliverChildBuilderDelegate((context, index) {
-                    final item = items[index];
-                    return CaseMonitorCard(
-                      name: item.testCase.name,
-                      status: item.status,
-                      timeUsed: item.timeUsed,
-                      memoryUsedBytes: item.memoryUsedBytes,
-                      errorMessage: item.errorMessage ?? item.diff?.toString(),
-                      // TODO: 实现 Diff 界面后这里只显示简报
-                      onTap: (item.diff != null)
-                          ? () {
-                              print(item.diff); // TODO: 真正实现查看 Diff 界面
-                            }
-                          : null,
-                    );
-                  }, childCount: items.length),
-                );
-              },
-            ),
+            sliver: ResultMatrixSliver(),
           ),
         ],
       ),
@@ -148,295 +68,69 @@ class RunPage extends StatelessWidget {
   }
 }
 
-class TestCasesFooter extends StatelessWidget {
-  const TestCasesFooter({super.key});
+// === 源代码选择卡片 ===
+class SourceCodeCard extends StatelessWidget {
+  const SourceCodeCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return ProviderAction<TestCasesProvider, bool>(
-      selector: (provider) =>
-          provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
-      builder: (context, hasCases, notifier) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          color: colorScheme.surfaceContainer,
-          child: Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => notifier.pickFiles(),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text("Add"),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-              ),
-              if (hasCases) ...[
-                const VerticalDivider(width: 8, indent: 4, endIndent: 4),
-                IconButton(
-                  onPressed: () => notifier.clear(),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  tooltip: "Clear All",
-                  style: IconButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: colorScheme.error,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class ConcurrencySlider extends StatelessWidget {
-  const ConcurrencySlider({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final concurrency = context.select<RunConfigProvider, int>(
-      (p) => p.concurrencyLimit,
-    );
-
-    return Row(
-      children: [
-        const SizedBox(width: 16),
-        const Icon(Icons.speed_rounded, size: 16),
-        Text(" CONCURRENCY", style: Theme.of(context).textTheme.labelMedium),
-        Expanded(
-          child: Slider(
-            value: concurrency.toDouble(),
-            min: 1,
-            max: 16,
-            divisions: 15,
-            label: "$concurrency",
-            onChanged: (value) {
-              context.read<RunConfigProvider>().updateConcurrencyLimit(
-                value.toInt(),
-              );
-            },
-          ),
+    return ControlCard(
+      title: 'Source Code',
+      icon: Icons.code,
+      actions: [
+        ProviderAction<SourceProvider, bool>(
+          selector: (provider) => provider.hasContent,
+          builder: (context, hasContent, notifier) {
+            return hasContent
+                ? IconButton(
+                    padding: .zero,
+                    onPressed: notifier.clear,
+                    icon: const Icon(Icons.delete_outlined, size: 20),
+                    color: Theme.of(context).colorScheme.error,
+                    tooltip: "Clear Source",
+                  )
+                : SizedBox.shrink();
+          },
         ),
       ],
+      child: SourceCodeCardBody(),
     );
   }
 }
 
-// === ActionBar吸顶委托 ===
-class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
-  final ColorScheme colorScheme;
-
-  const _ActionBarDelegate({required this.colorScheme});
-
-  @override
-  double get minExtent => 80.0; // 最小高度
-
-  @override
-  double get maxExtent => 80.0; // 最大高度
-
-  @override
-  Widget build(
-    BuildContext context,
-    double shrinkOffset,
-    bool overlapsContent,
-  ) {
-    return Container(
-      color: colorScheme.surface,
-      child: Column(
-        children: [
-          // ActionBar内容
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-              child: Row(
-                children: [
-                  // 状态文本
-                  SummaryText(),
-                  const Spacer(),
-                  // 清除按钮
-                  ClearButton(),
-                  const SizedBox(width: 12),
-                  // 运行按钮
-                  RunButton(),
-                ],
-              ),
-            ),
-          ),
-          // 进度条
-          SummaryIndicator(),
-        ],
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
-    return oldDelegate != this;
-  }
-}
-
-class SummaryIndicator extends StatelessWidget {
-  const SummaryIndicator({super.key});
+// === 测试用例选择卡片 ===
+class TestCasesCard extends StatelessWidget {
+  const TestCasesCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final summay = context.select<JudgeExecutionProvider, Summary>(
-      (p) => p.summary,
-    );
-    return MultiSegmentProgress(
-      total: summay.total, // MultiSegmentProgress里面会处理 total 为 0 的情况
-      segments: [
-        .new(value: summay.ac, color: Colors.green),
-        .new(value: summay.wa, color: Colors.red),
-        .new(value: summay.tle, color: Colors.orange),
-        .new(value: summay.re, color: Colors.purple),
-      ],
+    return ControlCard(
+      title: 'Test Data',
+      icon: Icons.folder_zip_outlined,
+      footer: TestCasesFooter(),
+      child: TestCaseSelectCardBody(),
     );
   }
 }
 
-class SummaryText extends StatelessWidget {
-  const SummaryText({super.key});
-
-  (String hint, String detail) getSummary(BuildContext context) {
-    final isRunning = context.select<JudgeExecutionProvider, bool>(
-      (p) => p.isRunning,
-    );
-    if (isRunning) {
-      final finished = context.select<JudgeExecutionProvider, int>(
-        (p) => p.finishedCount,
-      );
-      final total = context.select<JudgeExecutionProvider, int>(
-        (p) => p.casesCount,
-      );
-      return ('Judging in progress', '$finished / $total cases finished');
-    }
-
-    final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
-    if (!sourceOk) {
-      return ('Not ready to judge', 'No source code');
-    }
-
-    final configOk = context.select<RunConfigProvider, bool>(
-      (p) => p.selectedProfile != null,
-    );
-    if (!configOk) {
-      return ('Not ready to judge', 'No runner profile selected');
-    }
-
-    final casesOk = context.select<TestCasesProvider, bool>(
-      (p) => p.pairedCases.isNotEmpty,
-    );
-    if (!casesOk) {
-      return ('Not ready to judge', 'No test cases loaded');
-    }
-
-    final isFinished = context.select<JudgeExecutionProvider, bool>(
-      (p) => p.casesCount > 0,
-    );
-    if (isFinished) {
-      final summary = context.select<JudgeExecutionProvider, Summary>(
-        (p) => p.summary,
-      );
-      final accepted = summary.ac;
-      final total = summary.total;
-      return ('Judgment completed', 'Accepted: $accepted / $total');
-    }
-
-    final casesPaired = context.select<TestCasesProvider, int>(
-      (p) => p.pairedCases.length,
-    );
-    return ('Ready to judge', '$casesPaired Test Cases loaded');
-  }
+// === 运行配置卡片 ===
+class RunConfigCard extends StatelessWidget {
+  const RunConfigCard({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final (hint, detail) = getSummary(context);
-    final colorScheme = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          hint,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: colorScheme.secondary,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        Text(detail, style: Theme.of(context).textTheme.labelMedium),
-      ],
+    return ControlCard(
+      title: 'Runner Config',
+      icon: Icons.tune,
+      footer: ConcurrencySlider(),
+      child: RunnerConfigForm(),
     );
   }
 }
 
-class RunButton extends StatelessWidget {
-  const RunButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    // 获取每个provider的准备状态
-    final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
-    final casesOk = context.select<TestCasesProvider, bool>(
-      (p) => p.pairedCases.isNotEmpty,
-    );
-    final configOk = context.select<RunConfigProvider, bool>(
-      (p) => p.selectedProfile != null,
-    );
-    final canRun = sourceOk && casesOk && configOk;
-
-    final isRunning = context.select<JudgeExecutionProvider, bool>(
-      (p) => p.isRunning,
-    );
-    final judgeProvider = context.read<JudgeExecutionProvider>();
-    return FilledButton.icon(
-      onPressed: isRunning
-          ? () => judgeProvider.cancelAll()
-          : canRun
-          ? () {
-              unawaited(
-                judgeProvider.startJudge(
-                  sourceProvider: context.read<SourceProvider>(),
-                  casesProvider: context.read<TestCasesProvider>(),
-                  configProvider: context.read<RunConfigProvider>(),
-                ),
-              );
-            }
-          : null,
-      icon: Icon(isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded),
-      label: Text(isRunning ? "STOP JUDGE" : "RUN JUDGE"),
-    );
-  }
-}
-
-class ClearButton extends StatelessWidget {
-  const ClearButton({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final canClear = context.select<JudgeExecutionProvider, bool>(
-      (p) => p.items.isNotEmpty && !p.isRunning,
-    );
-    if (canClear) {
-      return FilledButton.icon(
-        onPressed: () {
-          context.read<JudgeExecutionProvider>().clear();
-        },
-        icon: const Icon(Icons.delete_outline_rounded),
-        label: const Text("CLEAR"),
-      );
-    }
-    return SizedBox.shrink();
-  }
-}
-
-// --- 源代码选择卡片 ---
-class SourceSelectCard extends StatelessWidget {
-  const SourceSelectCard({super.key});
+// --- 源代码选择卡片的主体 ---
+class SourceCodeCardBody extends StatelessWidget {
+  const SourceCodeCardBody({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -529,9 +223,9 @@ class SourceSelectCard extends StatelessWidget {
   }
 }
 
-// --- 测试用例选择卡片 ---
-class TestCaseSelectCard extends StatelessWidget {
-  const TestCaseSelectCard({super.key});
+// --- 测试用例选择卡片主体 ---
+class TestCaseSelectCardBody extends StatelessWidget {
+  const TestCaseSelectCardBody({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -599,6 +293,347 @@ class TestCaseSelectCard extends StatelessWidget {
                     ],
                   ),
           ),
+        );
+      },
+    );
+  }
+}
+
+// --- 测试用例选择卡片底部栏 ---
+class TestCasesFooter extends StatelessWidget {
+  const TestCasesFooter({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ProviderAction<TestCasesProvider, bool>(
+      selector: (provider) =>
+          provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
+      builder: (context, hasCases, notifier) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          color: colorScheme.surfaceContainer,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => notifier.pickFiles(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text("Add"),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ),
+              if (hasCases) ...[
+                const VerticalDivider(width: 8, indent: 4, endIndent: 4),
+                IconButton(
+                  onPressed: () => notifier.clear(),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  tooltip: "Clear All",
+                  style: IconButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: colorScheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+// --- 运行配置卡片底部栏：并发滑动条 ---
+class ConcurrencySlider extends StatelessWidget {
+  const ConcurrencySlider({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final concurrency = context.select<RunConfigProvider, int>(
+      (p) => p.concurrencyLimit,
+    );
+
+    return Row(
+      children: [
+        const SizedBox(width: 16),
+        const Icon(Icons.speed_rounded, size: 16),
+        Text(" CONCURRENCY", style: Theme.of(context).textTheme.labelMedium),
+        Expanded(
+          child: Slider(
+            value: concurrency.toDouble(),
+            min: 1,
+            max: 16,
+            divisions: 15,
+            label: "$concurrency",
+            onChanged: (value) {
+              context.read<RunConfigProvider>().updateConcurrencyLimit(
+                value.toInt(),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// === ActionBar吸顶委托 ===
+class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
+  final ColorScheme colorScheme;
+
+  const _ActionBarDelegate({required this.colorScheme});
+
+  @override
+  double get minExtent => 80.0; // 最小高度
+
+  @override
+  double get maxExtent => 80.0; // 最大高度
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      color: colorScheme.surface,
+      child: Column(
+        children: [
+          // ActionBar内容
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              child: Row(
+                children: [
+                  // 状态文本
+                  SummaryText(),
+                  const Spacer(),
+                  // 清除按钮
+                  ClearButton(),
+                  const SizedBox(width: 12),
+                  // 运行按钮
+                  RunButton(),
+                ],
+              ),
+            ),
+          ),
+          // 进度条
+          SummaryIndicator(),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant SliverPersistentHeaderDelegate oldDelegate) {
+    return oldDelegate != this;
+  }
+}
+
+// --- Action Bar 左侧的提示文本 ---
+class SummaryText extends StatelessWidget {
+  const SummaryText({super.key});
+
+  (String hint, String detail) getSummary(BuildContext context) {
+    final isRunning = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.isRunning,
+    );
+    if (isRunning) {
+      final finished = context.select<JudgeExecutionProvider, int>(
+        (p) => p.finishedCount,
+      );
+      final total = context.select<JudgeExecutionProvider, int>(
+        (p) => p.casesCount,
+      );
+      return ('Judging in progress', '$finished / $total cases finished');
+    }
+
+    final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
+    if (!sourceOk) {
+      return ('Not ready to judge', 'No source code');
+    }
+
+    final configOk = context.select<RunConfigProvider, bool>(
+      (p) => p.selectedProfile != null,
+    );
+    if (!configOk) {
+      return ('Not ready to judge', 'No runner profile selected');
+    }
+
+    final casesOk = context.select<TestCasesProvider, bool>(
+      (p) => p.pairedCases.isNotEmpty,
+    );
+    if (!casesOk) {
+      return ('Not ready to judge', 'No test cases loaded');
+    }
+
+    final isFinished = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.casesCount > 0,
+    );
+    if (isFinished) {
+      final summary = context.select<JudgeExecutionProvider, Summary>(
+        (p) => p.summary,
+      );
+      final accepted = summary.ac;
+      final total = summary.total;
+      return ('Judgment completed', 'Accepted: $accepted / $total');
+    }
+
+    final casesPaired = context.select<TestCasesProvider, int>(
+      (p) => p.pairedCases.length,
+    );
+    return ('Ready to judge', '$casesPaired Test Cases loaded');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (hint, detail) = getSummary(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          hint,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: colorScheme.secondary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        Text(detail, style: Theme.of(context).textTheme.labelMedium),
+      ],
+    );
+  }
+}
+
+// --- Action Bar 右侧的运行按钮 ---
+class RunButton extends StatelessWidget {
+  const RunButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // 获取每个provider的准备状态
+    final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
+    final casesOk = context.select<TestCasesProvider, bool>(
+      (p) => p.pairedCases.isNotEmpty,
+    );
+    final configOk = context.select<RunConfigProvider, bool>(
+      (p) => p.selectedProfile != null,
+    );
+    final canRun = sourceOk && casesOk && configOk;
+
+    final isRunning = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.isRunning,
+    );
+    final judgeProvider = context.read<JudgeExecutionProvider>();
+    return FilledButton.icon(
+      onPressed: isRunning
+          ? () => judgeProvider.cancelAll()
+          : canRun
+          ? () {
+              unawaited(
+                judgeProvider.startJudge(
+                  sourceProvider: context.read<SourceProvider>(),
+                  casesProvider: context.read<TestCasesProvider>(),
+                  configProvider: context.read<RunConfigProvider>(),
+                ),
+              );
+            }
+          : null,
+      icon: Icon(isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded),
+      label: Text(isRunning ? "STOP JUDGE" : "RUN JUDGE"),
+    );
+  }
+}
+
+// --- Action Bar 右侧的清除按钮 ---
+class ClearButton extends StatelessWidget {
+  const ClearButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final canClear = context.select<JudgeExecutionProvider, bool>(
+      (p) => p.items.isNotEmpty && !p.isRunning,
+    );
+    if (canClear) {
+      return FilledButton.icon(
+        onPressed: () {
+          context.read<JudgeExecutionProvider>().clear();
+        },
+        icon: const Icon(Icons.delete_outline_rounded),
+        label: const Text("CLEAR"),
+      );
+    }
+    return SizedBox.shrink();
+  }
+}
+
+// --- Action Bar 底部的进度条 ---
+class SummaryIndicator extends StatelessWidget {
+  const SummaryIndicator({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final summay = context.select<JudgeExecutionProvider, Summary>(
+      (p) => p.summary,
+    );
+    return MultiSegmentProgress(
+      total: summay.total, // MultiSegmentProgress里面会处理 total 为 0 的情况
+      segments: [
+        .new(value: summay.ac, color: Colors.green),
+        .new(value: summay.wa, color: Colors.red),
+        .new(value: summay.tle, color: Colors.orange),
+        .new(value: summay.re, color: Colors.purple),
+      ],
+    );
+  }
+}
+
+// === 结果矩阵 Sliver ===
+class ResultMatrixSliver extends StatelessWidget {
+  const ResultMatrixSliver({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<JudgeExecutionProvider>(
+      builder: (context, provider, child) {
+        final items = provider.items;
+
+        if (items.isEmpty) {
+          return SliverFillRemaining(
+            hasScrollBody: false,
+            child: Container(
+              alignment: Alignment.center,
+              child: const Text("Waiting for run..."),
+            ),
+          );
+        }
+
+        return SliverGrid(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 230,
+            childAspectRatio: 1.5,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          delegate: SliverChildBuilderDelegate((context, index) {
+            final item = items[index];
+            return CaseMonitorCard(
+              name: item.testCase.name,
+              status: item.status,
+              timeUsed: item.timeUsed,
+              memoryUsedBytes: item.memoryUsedBytes,
+              errorMessage: item.errorMessage ?? item.diff?.toString(),
+              // TODO: 实现 Diff 界面后这里只显示简报
+              onTap: (item.diff != null)
+                  ? () {
+                      print(item.diff); // TODO: 真正实现查看 Diff 界面
+                    }
+                  : null,
+            );
+          }, childCount: items.length),
         );
       },
     );
