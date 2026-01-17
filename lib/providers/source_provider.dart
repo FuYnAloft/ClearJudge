@@ -8,7 +8,6 @@ import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:convert' show utf8;
 
-// TODO: 应当把重逻辑抽离出来，做个service
 class SourceProvider extends ChangeNotifier {
   String? _filePath;
   String fileName = "No file selected";
@@ -107,9 +106,12 @@ class SourceProvider extends ChangeNotifier {
         : name;
     if (ext == null || ext.isEmpty) return base;
 
-    // 如果 base 已经以 .ext 结尾，就不加了
-    if (base.toLowerCase().endsWith('.$ext')) return base;
+    // 如果 ext 不是以点开头，自动加上点
+    String extension = ext.startsWith('.') ? ext : '.$ext';
 
-    return '$base.$ext';
+    // 如果 base 已经以该扩展名结尾，就不加了
+    if (base.toLowerCase().endsWith(extension.toLowerCase())) return base;
+
+    return '$base$extension';
   }
 }
