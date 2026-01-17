@@ -11,6 +11,7 @@ import 'package:clear_judge/widgets/runner_config_form.dart';
 import 'package:flutter/material.dart';
 
 import 'package:clear_judge/widgets/case_monitor_card.dart';
+import 'package:pasteboard/pasteboard.dart';
 import 'package:provider/provider.dart';
 
 // === 主运行页面 ===
@@ -74,24 +75,54 @@ class SourceCodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasContent = context.select<SourceProvider, bool>(
+      (provider) => provider.hasContent,
+    );
     return ControlCard(
       title: 'Source Code',
       icon: Icons.code,
       actions: [
-        ProviderAction<SourceProvider, bool>(
-          selector: (provider) => provider.hasContent,
-          builder: (context, hasContent, notifier) {
-            return hasContent
-                ? IconButton(
-                    padding: .zero,
-                    onPressed: notifier.clear,
-                    icon: const Icon(Icons.delete_outlined, size: 20),
-                    color: Theme.of(context).colorScheme.error,
-                    tooltip: "Clear Source",
-                  )
-                : SizedBox.shrink();
+        // 选择文件
+        IconButton(
+          onPressed: () {
+            context.read<SourceProvider>().pickFile();
           },
+          tooltip: "Select Source File",
+          icon: const Icon(Icons.file_open_outlined, size: 18),
         ),
+        // 粘贴
+        IconButton(
+          onPressed: () async {
+            final files = await Pasteboard.files();
+            if (files.length > 1) {
+              print('Please paste only one source file.'); // TODO: 弹出提示
+              return;
+            } else if (files.length == 1) {
+              final path = files.first;
+              if (!context.mounted) return; // 检查上下文是否仍然有效
+              context.read<SourceProvider>().setFilePath(path);
+              return;
+            }
+
+            final text = await Pasteboard.text;
+            if (text != null && text.isNotEmpty) {
+              if (!context.mounted) return; // 检查上下文是否仍然有效
+              context.read<SourceProvider>().setRawCode(text);
+            }
+          },
+          tooltip: "Paste from Clipboard\n(file or text)",
+
+          icon: const Icon(Icons.content_paste_go, size: 18),
+        ),
+        // 清空
+        if (hasContent)
+          IconButton(
+            onPressed: context.read<SourceProvider>().clear,
+            icon: const Icon(Icons.delete_outlined, size: 20),
+            // 稍微大一点，因为delete图标本身比较小
+            color: Theme.of(context).colorScheme.error,
+            tooltip: "Clear Source",
+          ),
       ],
       child: SourceCodeCardBody(),
     );
@@ -138,10 +169,10 @@ class SourceCodeCardBody extends StatelessWidget {
 
     return Consumer<SourceProvider>(
       builder: (context, provider, _) {
-        final hasFile = provider.hasFile;
+        final hasContent = provider.hasContent;
 
         // 如果没有文件，显示点击上传样式
-        if (!hasFile) {
+        if (!hasContent) {
           return InkWell(
             onTap: () => provider.pickFile(),
             child: Column(
