@@ -42,7 +42,7 @@ class ControlCard extends StatelessWidget {
           SizedBox(
             height: headerHeight,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
               child: Row(
                 children: [
                   Icon(icon, size: 18, color: colorScheme.primary),
@@ -62,10 +62,22 @@ class ControlCard extends StatelessWidget {
                     ),
                   ),
                   // Actions 区域
-                  if (actions.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Row(mainAxisSize: MainAxisSize.min, children: actions),
-                  ],
+                  if (actions.isNotEmpty)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: actions.indexed.expand((entry) {
+                        final (index, widget) = entry;
+                        return [
+                          if (index > 0)
+                            const VerticalDivider(
+                              width: 4,
+                              indent: 6,
+                              endIndent: 6,
+                            ),
+                          widget,
+                        ];
+                      }).toList(),
+                    ),
                 ],
               ),
             ),
