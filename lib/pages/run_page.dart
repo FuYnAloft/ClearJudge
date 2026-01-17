@@ -1,4 +1,5 @@
 ﻿import 'dart:async';
+import 'dart:io' show FileSystemEntity;
 
 import 'package:clear_judge/providers/judge_execution_provider.dart';
 import 'package:clear_judge/providers/run_config_provider.dart';
@@ -217,6 +218,18 @@ class TestCasesCard extends StatelessWidget {
     return ControlCard(
       title: 'Test Data',
       icon: Icons.folder_zip_outlined,
+      actions: [
+        IconButton(
+          onPressed: () async {
+            final files = await Pasteboard.files();
+            if (!context.mounted) return;
+            await context.read<TestCasesProvider>().addFiles(files);
+          },
+          tooltip: "Paste from Clipboard (files or zip)",
+
+          icon: const Icon(Icons.content_paste_go, size: 18),
+        ),
+      ],
       footer: TestCasesFooter(),
       child: TestCaseSelectCardBody(),
     );
@@ -344,70 +357,77 @@ class TestCaseSelectCardBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Consumer<TestCasesProvider>(
-      builder: (context, provider, _) {
-        if (provider.isLoading) {
-          return const Center(child: CircularProgressIndicator());
-        }
+    return DashedDropZone(
+      onDragDone: (detail) async {
+        final files = detail.files.map((f) => f.path).toList();
+        await context.read<TestCasesProvider>().addFiles(files);
+      },
 
-        final pairedCount = provider.pairedCases.length;
-        final orphanCount = provider.orphanCases.length;
-        final hasCases = pairedCount > 0 || orphanCount > 0;
+      child: Consumer<TestCasesProvider>(
+        builder: (context, provider, _) {
+          if (provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-        return InkWell(
-          onTap: () => provider.pickFiles(), // 点击空白处也能加文件
-          child: Center(
-            child: hasCases
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        "$pairedCount",
-                        style: TextStyle(
-                          fontSize: 48,
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.primary,
-                          height: 1,
-                        ),
-                      ),
-                      Text(
-                        "Pairs Ready",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                      if (orphanCount > 0)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8.0),
-                          child: Text(
-                            "$orphanCount orphans unmatched",
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: colorScheme.error,
-                            ),
+          final pairedCount = provider.pairedCases.length;
+          final orphanCount = provider.orphanCases.length;
+          final hasCases = pairedCount > 0 || orphanCount > 0;
+
+          return InkWell(
+            onTap: () => provider.pickFiles(), // 点击空白处也能加文件
+            child: Center(
+              child: hasCases
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          "$pairedCount",
+                          style: TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.primary,
+                            height: 1,
                           ),
                         ),
-                    ],
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.folder_zip_outlined,
-                        size: 48,
-                        color: colorScheme.outline.withValues(alpha: 0.5),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        "No Test Cases",
-                        style: TextStyle(color: colorScheme.outline),
-                      ),
-                    ],
-                  ),
-          ),
-        );
-      },
+                        Text(
+                          "Pairs Ready",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        if (orphanCount > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              "$orphanCount orphans unmatched",
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colorScheme.error,
+                              ),
+                            ),
+                          ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.folder_zip_outlined,
+                          size: 48,
+                          color: colorScheme.outline.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "No Test Cases",
+                          style: TextStyle(color: colorScheme.outline),
+                        ),
+                      ],
+                    ),
+            ),
+          );
+        },
+      ),
     );
   }
 }
