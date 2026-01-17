@@ -101,9 +101,14 @@ class SourceCodeCard extends StatelessWidget {
               return;
             } else if (files.length == 1) {
               final path = files.first;
-              if (!context.mounted) return; // 检查上下文是否仍然有效
-              context.read<SourceProvider>().setFilePath(path);
-              return;
+              final type = await FileSystemEntity.type(path);
+              if (type == .file) {
+                if (!context.mounted) return; // 检查上下文是否仍然有效
+                context.read<SourceProvider>().setFilePath(path);
+              } else {
+                print('The pasted item is not a file.'); // TODO: 弹出提示
+              }
+              return; // 防止同时复制了文件夹和文本（例如IDEA），导致文本被认为是源代码
             }
 
             final text = await Pasteboard.text;
@@ -242,15 +247,20 @@ class SourceCodeCardBody extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return DashedDropZone(
-      onDragDone: (detail) {
-        final files = detail.files;
+      onDragDone: (detail) async {
+        final files = detail.files.map((f) => f.path).toList();
         if (files.length > 1) {
-          print('Please paste only one source file.'); // TODO: 弹出提示
+          print('Please drag and drop only one source file.'); // TODO: 弹出提示
           return;
         } else if (files.length == 1) {
-          final path = files.first.path;
-          if (!context.mounted) return; // 检查上下文是否仍然有效
-          context.read<SourceProvider>().setFilePath(path);
+          final path = files.first;
+          final type = await FileSystemEntity.type(path);
+          if (type == .file) {
+            if (!context.mounted) return; // 检查上下文是否仍然有效
+            context.read<SourceProvider>().setFilePath(path);
+          } else {
+            print('The dragged item is not a file.'); // TODO: 弹出提示
+          }
           return;
         }
       },
