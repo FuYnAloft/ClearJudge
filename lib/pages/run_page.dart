@@ -5,6 +5,7 @@ import 'package:clear_judge/providers/run_config_provider.dart';
 import 'package:clear_judge/providers/source_provider.dart';
 import 'package:clear_judge/providers/test_cases_provider.dart';
 import 'package:clear_judge/widgets/control_card.dart';
+import 'package:clear_judge/widgets/dashed_drop_zone.dart';
 import 'package:clear_judge/widgets/dialogs/rename_dialog.dart';
 import 'package:clear_judge/widgets/multi_segment_progress.dart';
 import 'package:clear_judge/widgets/provider_action.dart';
@@ -240,73 +241,87 @@ class SourceCodeCardBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Consumer<SourceProvider>(
-      builder: (context, provider, _) {
-        final hasContent = provider.hasContent;
+    return DashedDropZone(
+      onDragDone: (detail) {
+        final files = detail.files;
+        if (files.length > 1) {
+          print('Please paste only one source file.'); // TODO: 弹出提示
+          return;
+        } else if (files.length == 1) {
+          final path = files.first.path;
+          if (!context.mounted) return; // 检查上下文是否仍然有效
+          context.read<SourceProvider>().setFilePath(path);
+          return;
+        }
+      },
+      child: Consumer<SourceProvider>(
+        builder: (context, provider, _) {
+          final hasContent = provider.hasContent;
 
-        // 如果没有文件，显示点击上传样式
-        if (!hasContent) {
-          return InkWell(
-            onTap: () => provider.pickFile(),
+          // 如果没有文件，显示点击上传样式
+          if (!hasContent) {
+            return InkWell(
+              onTap: () => provider.pickFile(),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.upload_file,
+                    size: 48,
+                    color: colorScheme.primary.withValues(alpha: 0.5),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    "Click to select source",
+                    style: TextStyle(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    "Supports .cpp, .py, .java, etc.",
+                    style: TextStyle(color: colorScheme.outline, fontSize: 11),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          // 如果有文件，显示文件信息
+          return Center(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.upload_file,
-                  size: 48,
-                  color: colorScheme.primary.withValues(alpha: 0.5),
+                  Icons.description_outlined,
+                  size: 56,
+                  color: colorScheme.secondary,
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  "Click to select source",
-                  style: TextStyle(
-                    color: colorScheme.primary,
-                    fontWeight: FontWeight.w600,
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
                   ),
-                ),
-                Text(
-                  "Supports .cpp, .py, .java, etc.",
-                  style: TextStyle(color: colorScheme.outline, fontSize: 11),
+                  decoration: BoxDecoration(
+                    color: colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    provider.fileName,
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.onSecondaryContainer,
+                    ),
+                  ),
                 ),
               ],
             ),
           );
-        }
-
-        // 如果有文件，显示文件信息
-        return Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.description_outlined,
-                size: 56,
-                color: colorScheme.secondary,
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  provider.fileName,
-                  style: TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onSecondaryContainer,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 }
