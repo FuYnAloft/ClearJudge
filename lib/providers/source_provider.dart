@@ -2,12 +2,11 @@
 import 'package:clear_judge/utils/guard_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as p;
 import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:convert' show utf8;
-
-final _uuid = Uuid();
 
 // TODO: 应当把重逻辑抽离出来，做个service
 class SourceProvider extends ChangeNotifier {
@@ -30,6 +29,14 @@ class SourceProvider extends ChangeNotifier {
     return _filePath;
   }
 
+  void setFilePath(String path) {
+    _filePath = path;
+    fileName = p.basename(path);
+    fileContent = null; // 清除缓存内容
+    isTemp = false;
+    notifyListeners();
+  }
+
   /// 选择本地文件，使用file_picker插件
   Future<void> _pickFile() async {
     FilePickerResult? result = await FilePicker.platform.pickFiles(
@@ -39,12 +46,8 @@ class SourceProvider extends ChangeNotifier {
     );
 
     if (result != null && result.files.single.path != null) {
-      _filePath = result.files.single.path!;
-      fileName = result.files.single.name;
-      fileContent = null; // 清除缓存内容
-      isTemp = false;
-
-      notifyListeners(); // 通知 UI 刷新
+      final path = result.files.single.path!;
+      setFilePath(path);
     }
   }
 
@@ -99,7 +102,9 @@ class SourceProvider extends ChangeNotifier {
   }
 
   String _buildFileName(String? name, String? ext) {
-    String base = (name == null || name.isEmpty) ? 'paste_${_uuid.v4()}' : name;
+    String base = (name == null || name.isEmpty)
+        ? 'paste_${DateFormat('yyyyMMdd_HHmmss_SSS').format(DateTime.now())}'
+        : name;
     if (ext == null || ext.isEmpty) return base;
 
     // 如果 base 已经以 .ext 结尾，就不加了
