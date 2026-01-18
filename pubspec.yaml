@@ -51,6 +51,13 @@ flutter:
   assets:
     - assets/images/
 
+  fonts:
+    - family: monospace
+      fonts:
+        - asset: assets/fonts/JetBrainsMono[wght].ttf
+        - asset: assets/fonts/JetBrainsMono-Italic[wght].ttf
+          style: italic
+
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
