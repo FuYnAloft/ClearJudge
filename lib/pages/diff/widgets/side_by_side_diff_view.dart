@@ -53,19 +53,15 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
 
   // 获取背景颜色
   Color? _getBackgroundColor(OperationType type, bool isLeft) {
-    // 简单的配色方案
-    const deleteColor = Color(0xFFFFCDD2); // 浅红
-    const insertColor = Color(0xFFC8E6C9); // 浅绿
-    const replaceDeleteColor = Color(0xFFFFE0E0); // 更浅的红
-    const replaceInsertColor = Color(0xFFE0F2F1); // 更浅的绿
-
     switch (type) {
       case OperationType.delete:
-        return isLeft ? deleteColor : null;
+        return isLeft ? Colors.red.withValues(alpha: 0.2) : null;
       case OperationType.insert:
-        return isLeft ? null : insertColor;
+        return isLeft ? null : Colors.green.withValues(alpha: 0.2);
       case OperationType.replace:
-        return isLeft ? replaceDeleteColor : replaceInsertColor;
+        return isLeft
+            ? Colors.red.withValues(alpha: 0.2)
+            : Colors.green.withValues(alpha: 0.2);
       case OperationType.equal:
         return null;
     }
@@ -79,20 +75,50 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
     required bool isLeft,
     required OperationType opType,
     required bool isEllipsis,
+    required ColorScheme colorScheme,
   }) {
     final bgColor = _getBackgroundColor(opType, isLeft);
 
     // 如果是Gutter(行号)，样式不同
     if (isGutter) {
+      final gutterBgColor = Color.alphaBlend(
+        bgColor ?? Colors.transparent,
+        colorScheme.surfaceContainer,
+      );
+
+      // 根据操作类型确定加减号
+      String? symbol;
+      if ((opType == .delete || opType == .replace) && isLeft) {
+        symbol = '−'; // 删除行显示 -
+      } else if ((opType == .insert || opType == .replace) && !isLeft) {
+        symbol = '+'; // 添加行显示 +
+      }
+
       return Container(
         height: widget.lineHeight,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 8),
-        color: Colors.grey[200], // 行号栏背景
-        child: Text(
-          isEllipsis ? '...' : (lineNum?.toString() ?? ''),
-          style: widget.textStyle.copyWith(color: Colors.grey[600]),
-          maxLines: 1,
+        color: gutterBgColor,
+        child: Row(
+          children: [
+            SizedBox(width: 6),
+            // 加减号区域（靠左）
+            Text(
+              symbol ?? '',
+              style: widget.textStyle.copyWith(
+                color: colorScheme.onSurface.withValues(alpha: 0.5),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const Spacer(),
+            // 行号区域（靠右）
+            Text(
+              isEllipsis ? '...' : (lineNum?.toString() ?? ''),
+              style: widget.textStyle.copyWith(
+                color: colorScheme.onSurface.withValues(alpha: 0.7),
+              ),
+              maxLines: 1,
+            ),
+            SizedBox(width: 6),
+          ],
         ),
       );
     }
@@ -115,13 +141,14 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     // 使用 itemExtent 对性能和对齐至关重要
     final itemExtent = widget.lineHeight;
     final itemCount = widget.diffLines.length;
 
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey.shade300),
+        border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -145,6 +172,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
                     isLeft: true,
                     opType: line.operationType,
                     isEllipsis: line.isEllipsis,
+                    colorScheme: colorScheme,
                   );
                 },
               ),
@@ -167,6 +195,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
                     isLeft: true,
                     opType: line.operationType,
                     isEllipsis: line.isEllipsis,
+                    colorScheme: colorScheme,
                   );
                 },
               ),
@@ -174,7 +203,11 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
           ),
 
           // 分割线
-          VerticalDivider(width: 1, thickness: 1, color: Colors.grey.shade300),
+          VerticalDivider(
+            width: 1,
+            thickness: 1,
+            color: colorScheme.outline.withValues(alpha: 0.2),
+          ),
 
           // 3. 右行号
           SizedBox(
@@ -197,6 +230,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
                     isLeft: false,
                     opType: line.operationType,
                     isEllipsis: line.isEllipsis,
+                    colorScheme: colorScheme,
                   );
                 },
               ),
@@ -219,6 +253,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
                     isLeft: false,
                     opType: line.operationType,
                     isEllipsis: line.isEllipsis,
+                    colorScheme: colorScheme,
                   );
                 },
               ),
