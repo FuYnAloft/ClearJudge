@@ -92,7 +92,7 @@ Future<RunResult> executeCommandWithInput(
       .timeout,
       137,
       Uint8List(0),
-      utf8.encode('Execution timed out'),
+      Uint8List(0),
       timeUsed: timeout,
     );
   } catch (e) {
