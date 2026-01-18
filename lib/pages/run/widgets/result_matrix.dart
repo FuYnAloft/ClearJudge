@@ -42,7 +42,6 @@ class ResultMatrixSliver extends StatelessWidget {
               // TODO: 实现 Diff 界面后这里只显示简报
               onTap: (item.diff != null)
                   ? () {
-                      print(item.diff); // TODO: 真正实现查看 Diff 界面
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (context) => DiffPage(
