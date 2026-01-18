@@ -1,0 +1,162 @@
+﻿import 'package:clear_judge/widgets/control_card.dart';
+import 'package:clear_judge/widgets/dashed_drop_zone.dart';
+import 'package:clear_judge/widgets/provider_action.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/test_cases_provider.dart';
+
+class TestCasesCard extends StatelessWidget {
+  const TestCasesCard({super.key});
+
+  get Pasteboard => null;
+
+  @override
+  Widget build(BuildContext context) {
+    return ControlCard(
+      title: 'Test Data',
+      icon: Icons.folder_zip_outlined,
+      actions: [
+        IconButton(
+          onPressed: () async {
+            final files = await Pasteboard.files();
+            if (!context.mounted) return;
+            await context.read<TestCasesProvider>().addFiles(files);
+          },
+          tooltip: "Paste from Clipboard (files or zip)",
+
+          icon: const Icon(Icons.content_paste_go, size: 18),
+        ),
+      ],
+      footer: TestCasesFooter(),
+      child: TestCaseSelectCardBody(),
+    );
+  }
+}
+
+class TestCaseSelectCardBody extends StatelessWidget {
+  const TestCaseSelectCardBody({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return DashedDropZone(
+      onDragDone: (detail) async {
+        final files = detail.files.map((f) => f.path).toList();
+        await context.read<TestCasesProvider>().addFiles(files);
+      },
+
+      child: Consumer<TestCasesProvider>(
+        builder: (context, provider, _) {
+          if (provider.isLoading) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final pairedCount = provider.pairedCases.length;
+          final orphanCount = provider.orphanCases.length;
+          final hasCases = pairedCount > 0 || orphanCount > 0;
+
+          return InkWell(
+            onTap: () => provider.pickFiles(), // 点击空白处也能加文件
+            child: Center(
+              child: hasCases
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          "$pairedCount",
+                          style: TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.primary,
+                            height: 1,
+                          ),
+                        ),
+                        Text(
+                          "Pairs Ready",
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                        if (orphanCount > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8.0),
+                            child: Text(
+                              "$orphanCount orphans unmatched",
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colorScheme.error,
+                              ),
+                            ),
+                          ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.folder_zip_outlined,
+                          size: 48,
+                          color: colorScheme.outline.withValues(alpha: 0.5),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          "No Test Cases",
+                          style: TextStyle(color: colorScheme.outline),
+                        ),
+                      ],
+                    ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class TestCasesFooter extends StatelessWidget {
+  const TestCasesFooter({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ProviderAction<TestCasesProvider, bool>(
+      selector: (provider) =>
+          provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
+      builder: (context, hasCases, notifier) {
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          color: colorScheme.surfaceContainer,
+          child: Row(
+            children: [
+              Expanded(
+                child: TextButton.icon(
+                  onPressed: () => notifier.pickFiles(),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text("Add"),
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ),
+              if (hasCases) ...[
+                const VerticalDivider(width: 8, indent: 4, endIndent: 4),
+                IconButton(
+                  onPressed: () => notifier.clear(),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  tooltip: "Clear All",
+                  style: IconButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    foregroundColor: colorScheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

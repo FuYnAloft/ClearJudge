@@ -1,7 +1,7 @@
 ﻿import 'package:clear_judge/services/job_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:clear_judge/models/runner_defs.dart';
-import 'global_settings_provider.dart';
+import '../../../providers/global_settings_provider.dart';
 
 class RunConfigProvider extends ChangeNotifier {
   final GlobalSettingsProvider _settingsProvider;

@@ -1,6 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:clear_judge/providers/run_config_provider.dart';
+import 'package:clear_judge/pages/run/providers/run_config_provider.dart';
 import 'package:clear_judge/models/runner_defs.dart';
 import 'field_setter_widget.dart';
 

@@ -5,7 +5,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:path/path.dart' as p;
 import 'package:clear_judge/utils/cache_manager.dart';
-import 'package:uuid/uuid.dart';
 import 'dart:convert' show utf8;
 
 class SourceProvider extends ChangeNotifier {

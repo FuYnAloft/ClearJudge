@@ -1,6 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../models/runner_defs.dart';
+import '../../../models/runner_defs.dart';
 import '../providers/run_config_provider.dart';
 
 class FieldSetterWidget extends StatefulWidget {

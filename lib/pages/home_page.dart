@@ -1,5 +1,5 @@
 ﻿import 'package:flutter/material.dart';
-import 'run_page.dart';
+import 'run/run_page.dart';
 import 'bank_page.dart';
 import '../navigation/nav_config.dart';
 
