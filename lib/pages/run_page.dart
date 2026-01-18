@@ -118,7 +118,7 @@ class SourceCodeCard extends StatelessWidget {
               context.read<SourceProvider>().setRawCode(text);
             }
           },
-          tooltip: "Paste from Clipboard\n(file or text)",
+          tooltip: "Paste from Clipboard (file or text)",
 
           icon: const Icon(Icons.content_paste_go, size: 18),
         ),
@@ -713,6 +713,8 @@ class SummaryIndicator extends StatelessWidget {
       (p) => p.summary,
     );
     return MultiSegmentProgress(
+      animationCurve: Curves.easeOut,
+      animationDuration: Duration(milliseconds: 400),
       total: summay.total, // MultiSegmentProgress里面会处理 total 为 0 的情况
       segments: [
         .new(value: summay.ac, color: Colors.green),
