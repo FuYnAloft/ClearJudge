@@ -102,7 +102,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
       height: widget.lineHeight,
       color: bgColor,
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      alignment: Alignment.centerLeft, // 垂直居中靠左
+      alignment: isEllipsis ? .center : .centerLeft, // 如果是省略号则居中
       child: Text(
         '$text\r\n', // 复制时有换行 TODO: 确认在Linux上的表现
         style: widget.textStyle,

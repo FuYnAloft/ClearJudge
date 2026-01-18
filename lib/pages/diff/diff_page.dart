@@ -39,7 +39,7 @@ class _DiffPageState extends State<DiffPage> {
                 widget.errorMessage!,
                 style: const TextStyle(
                   color: Colors.red,
-
+                  fontWeight: .bold,
                   fontFamily: 'monospace',
                 ),
               ),
