@@ -1,4 +1,5 @@
-﻿import 'package:clear_judge/pages/run/widgets/case_monitor_card.dart';
+﻿import 'package:clear_judge/pages/diff_page.dart';
+import 'package:clear_judge/pages/run/widgets/case_monitor_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -42,6 +43,14 @@ class ResultMatrixSliver extends StatelessWidget {
               onTap: (item.diff != null)
                   ? () {
                       print(item.diff); // TODO: 真正实现查看 Diff 界面
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => DiffPage(
+                            testCase: item.testCase,
+                            diffResult: item.diff,
+                          ),
+                        ),
+                      );
                     }
                   : null,
             );
