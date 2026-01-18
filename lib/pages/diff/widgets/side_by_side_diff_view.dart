@@ -104,7 +104,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       alignment: Alignment.centerLeft, // 垂直居中靠左
       child: Text(
-        text,
+        '$text\r\n', // 复制时有换行 TODO: 确认在Linux上的表现
         style: widget.textStyle,
         maxLines: 1,
         overflow: TextOverflow.fade, // 溢出淡出
