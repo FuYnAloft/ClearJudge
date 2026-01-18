@@ -10,7 +10,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app_shell.dart';
 import 'generated/l10n.dart';
-import 'pages/home_page.dart';
+import 'pages/main_page.dart';
 import 'pages/run/providers/source_provider.dart';
 import 'pages/run/providers/test_cases_provider.dart';
 import 'providers/global_settings_provider.dart';
@@ -149,7 +149,7 @@ class MyApp extends StatelessWidget {
         return AppShell(navigator: child!);
       },
       // 这里的 home 实际上是 Navigator 栈底的页面
-      home: const HomePage(),
+      home: const MainPage(),
     );
   }
 }

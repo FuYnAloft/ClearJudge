@@ -3,14 +3,14 @@ import 'run/run_page.dart';
 import 'bank_page.dart';
 import '../navigation/nav_config.dart';
 
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+class MainPage extends StatefulWidget {
+  const MainPage({super.key});
 
   @override
-  State<HomePage> createState() => _HomePageState();
+  State<MainPage> createState() => _MainPageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _MainPageState extends State<MainPage> {
   var selectedIndex = 0;
 
   @override
