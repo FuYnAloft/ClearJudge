@@ -1,4 +1,4 @@
-﻿import 'package:clear_judge/pages/diff_page.dart';
+﻿import 'package:clear_judge/pages/diff/diff_page.dart';
 import 'package:clear_judge/pages/run/widgets/case_monitor_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
