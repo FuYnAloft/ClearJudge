@@ -16,6 +16,7 @@ import 'pages/run/providers/test_cases_provider.dart';
 import 'providers/global_settings_provider.dart';
 import 'pages/run/providers/run_config_provider.dart';
 import 'pages/run/providers/judge_execution_provider.dart';
+import 'themes/judge_result_colors.dart';
 import 'utils/cache_manager.dart';
 import 'services/job_manager.dart';
 import 'widgets/custom_error_widget.dart';
@@ -136,11 +137,13 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
         colorScheme: lightColorScheme,
         scaffoldBackgroundColor: lightColorScheme.surfaceContainerLowest,
+        extensions: const [JudgeResultColors()],
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         colorScheme: darkColorScheme,
         scaffoldBackgroundColor: darkColorScheme.surfaceContainerLowest,
+        extensions: const [JudgeResultColors()],
       ),
       themeMode: kDebugMode ? .light : .system,
       // 开发阶段暂时手动指定

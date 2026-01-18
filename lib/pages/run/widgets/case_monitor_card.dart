@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 
 import 'package:clear_judge/models/judge_status.dart';
+import 'package:clear_judge/themes/judge_result_colors.dart';
 
 class CaseMonitorCard extends StatelessWidget {
   final String name; // 测试点编号 (#1, #2...)
@@ -226,75 +227,75 @@ class _StatusAppearance {
     JudgeStatus status,
   ) {
     final scheme = Theme.of(context).colorScheme;
+    final judgeColors = Theme.of(context).extension<JudgeResultColors>()!;
 
     // 定义基础语义颜色
-    // 成功 = Green, 错误 = Red, 警告/等待 = Grey/Orange, 运行 = Blue
     Color baseColor;
     IconData iconData;
     String labelText;
 
     switch (status) {
       case .accepted:
-        baseColor = Colors.green.shade700; // AC 绿
+        baseColor = judgeColors.accepted;
         iconData = Icons.check_circle;
         labelText = "Accepted";
         break;
 
       case .wrongAnswer:
-        baseColor = Colors.red.shade700; // WA 红
+        baseColor = judgeColors.wrongAnswer;
         iconData = Icons.cancel;
         labelText = "Wrong Answer";
         break;
 
       case .timeLimitExceeded:
-        baseColor = Colors.orange.shade800; // TLE 橙
+        baseColor = judgeColors.timeLimitExceeded;
         iconData = Icons.timer_off;
         labelText = "Time Limit Exceeded";
         break;
 
       case .memoryLimitExceeded:
-        baseColor = Colors.deepOrange.shade800;
+        baseColor = judgeColors.memoryLimitExceeded;
         iconData = Icons.memory;
         labelText = "Memory Limit Exceeded";
         break;
 
       case .runtimeError:
-        baseColor = Colors.purple.shade700; // RE 紫
+        baseColor = judgeColors.runtimeError;
         iconData = Icons.bug_report;
         labelText = "Runtime Error";
         break;
 
       case .compilationError:
-        baseColor = Colors.blueGrey.shade700;
+        baseColor = judgeColors.compilationError;
         iconData = Icons.build_circle;
         labelText = "Compilation Error";
         break;
 
       case .running:
-        baseColor = scheme.primary;
-        iconData = Icons.play_arrow; // 其实会被 CircularProgressIndicator 替代
+        baseColor = judgeColors.running;
+        iconData = Icons.play_arrow;
         labelText = "Running";
         break;
 
       case .pending:
-        baseColor = scheme.outline; // 灰色
+        baseColor = scheme.outline; // 保留动态主题色
         iconData = Icons.hourglass_empty;
         labelText = "Pending";
         break;
 
       case .internalError:
-        baseColor = Colors.black87;
+        baseColor = judgeColors.internalError;
         iconData = Icons.error_outline;
         labelText = "System Error";
         break;
 
       case .canceled:
-        baseColor = scheme.outline;
+        baseColor = scheme.outline; // 保留动态主题色
         iconData = Icons.cancel_outlined;
         labelText = "Canceled";
 
       case .unknown:
-        baseColor = scheme.outline;
+        baseColor = scheme.outline; // 保留动态主题色
         iconData = Icons.help_outline;
         labelText = "Unknown";
     }
@@ -302,12 +303,10 @@ class _StatusAppearance {
     // 生成 M3 风格的衍生色
     return _StatusAppearance(
       primaryColor: baseColor,
-      // 背景色：非常浅的透明色，混入一点 Surface 颜色以防底色干扰
       backgroundColor: Color.alphaBlend(
         baseColor.withValues(alpha: 0.08),
         scheme.surface,
       ),
-      // 边框色：稍微深一点，增加界限感
       borderColor: baseColor.withValues(alpha: 0.2),
       onSurfaceColor: scheme.onSurface,
       icon: iconData,
