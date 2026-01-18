@@ -38,15 +38,15 @@ class ResultMatrixSliver extends StatelessWidget {
               status: item.status,
               timeUsed: item.timeUsed,
               memoryUsedBytes: item.memoryUsedBytes,
-              errorMessage: item.errorMessage ?? item.diff?.toString(),
-              // TODO: 实现 Diff 界面后这里只显示简报
-              onTap: (item.diff != null)
+              errorMessage: item.errorMessage,
+              onTap: (item.diff != null || item.errorMessage != null)
                   ? () {
                       Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (context) => DiffPage(
                             testCase: item.testCase,
                             diffResult: item.diff,
+                            errorMessage: item.errorMessage,
                           ),
                         ),
                       );

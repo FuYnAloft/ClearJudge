@@ -6,8 +6,14 @@ import 'package:flutter/material.dart';
 class DiffPage extends StatefulWidget {
   final TestCase testCase;
   final DiffResult? diffResult;
+  final String? errorMessage;
 
-  const DiffPage({super.key, required this.testCase, required this.diffResult});
+  const DiffPage({
+    super.key,
+    required this.testCase,
+    required this.diffResult,
+    this.errorMessage,
+  });
 
   @override
   State<DiffPage> createState() => _DiffPageState();
@@ -26,9 +32,19 @@ class _DiffPageState extends State<DiffPage> {
       appBar: AppBar(title: Text('Diff result on test case #${testCase.name}')),
       body: Column(
         children: [
-          if (diffResult == null)
-            const Center(child: Text('No differences found.'))
-          else
+          if (widget.errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: SelectableText(
+                widget.errorMessage!,
+                style: const TextStyle(
+                  color: Colors.red,
+
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
+          if (diffResult != null)
             Expanded(
               child: SideBySideDiffView(diffLines: diffResult.fullDiffs),
             ),
