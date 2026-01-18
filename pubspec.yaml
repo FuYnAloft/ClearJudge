@@ -34,6 +34,7 @@ dependencies:
 #  super_clipboard: ^0.9.1 # 无法处理从IDEA的粘贴，仅可用于复制，暂时不需要
   pasteboard: ^0.4.0 # 仅用于粘贴，如果不用super_clipboard的话也可以用于简单的复制
   desktop_drop: ^0.7.0 # 处理拖入
+  linked_scroll_controller: ^0.2.0
 
 
 dev_dependencies:
