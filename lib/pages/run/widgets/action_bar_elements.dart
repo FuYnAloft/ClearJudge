@@ -1,5 +1,6 @@
 ﻿import 'dart:async';
 
+import 'package:clear_judge/themes/judge_result_colors.dart';
 import 'package:clear_judge/widgets/multi_segment_progress.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -153,6 +154,7 @@ class SummaryIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final judgeColors = Theme.of(context).extension<JudgeResultColors>()!;
     final summay = context.select<JudgeExecutionProvider, Summary>(
       (p) => p.summary,
     );
@@ -161,10 +163,10 @@ class SummaryIndicator extends StatelessWidget {
       animationDuration: Duration(milliseconds: 400),
       total: summay.total, // MultiSegmentProgress里面会处理 total 为 0 的情况
       segments: [
-        .new(value: summay.ac, color: Colors.green),
-        .new(value: summay.wa, color: Colors.red),
-        .new(value: summay.tle, color: Colors.orange),
-        .new(value: summay.re, color: Colors.purple),
+        .new(value: summay.ac, color: judgeColors.accepted),
+        .new(value: summay.wa, color: judgeColors.wrongAnswer),
+        .new(value: summay.tle, color: judgeColors.timeLimitExceeded),
+        .new(value: summay.re, color: judgeColors.runtimeError),
       ],
     );
   }

@@ -222,6 +222,22 @@ class _StatusAppearance {
     required this.label,
   });
 
+  /// 模拟 MaterialColor 的 shade 效果
+  /// [color] 原始颜色（相当于 shade500）
+  /// [shade] 目标 shade 等级，范围 0~1，如 0.7 表示 shade700，0.8 表示 shade800
+  /// Material shade 通过调整 HSL 亮度实现
+  static Color _shade(Color color, double shade) {
+    assert(shade >= 0 && shade <= 1, 'shade must be between 0 and 1');
+    final hsl = HSLColor.fromColor(color);
+    // shade 越大，亮度越低
+    final factor =
+        1.0 -
+        (shade - 0.5); // shade500 -> 1.0, shade700 -> 0.8, shade800 -> 0.7
+    return hsl
+        .withLightness((hsl.lightness * factor).clamp(0.0, 1.0))
+        .toColor();
+  }
+
   factory _StatusAppearance.fromStatus(
     BuildContext context,
     JudgeStatus status,
@@ -236,43 +252,43 @@ class _StatusAppearance {
 
     switch (status) {
       case .accepted:
-        baseColor = judgeColors.accepted;
+        baseColor = _shade(judgeColors.accepted, 0.7);
         iconData = Icons.check_circle;
         labelText = "Accepted";
         break;
 
       case .wrongAnswer:
-        baseColor = judgeColors.wrongAnswer;
+        baseColor = _shade(judgeColors.wrongAnswer, 0.7);
         iconData = Icons.cancel;
         labelText = "Wrong Answer";
         break;
 
       case .timeLimitExceeded:
-        baseColor = judgeColors.timeLimitExceeded;
+        baseColor = _shade(judgeColors.timeLimitExceeded, 0.65);
         iconData = Icons.timer_off;
         labelText = "Time Limit Exceeded";
         break;
 
       case .memoryLimitExceeded:
-        baseColor = judgeColors.memoryLimitExceeded;
+        baseColor = _shade(judgeColors.memoryLimitExceeded, 0.8);
         iconData = Icons.memory;
         labelText = "Memory Limit Exceeded";
         break;
 
       case .runtimeError:
-        baseColor = judgeColors.runtimeError;
+        baseColor = _shade(judgeColors.runtimeError, 0.7);
         iconData = Icons.bug_report;
         labelText = "Runtime Error";
         break;
 
       case .compilationError:
-        baseColor = judgeColors.compilationError;
+        baseColor = _shade(judgeColors.compilationError, 0.7);
         iconData = Icons.build_circle;
         labelText = "Compilation Error";
         break;
 
       case .running:
-        baseColor = judgeColors.running;
+        baseColor = _shade(judgeColors.running, 0.7);
         iconData = Icons.play_arrow;
         labelText = "Running";
         break;
@@ -284,7 +300,9 @@ class _StatusAppearance {
         break;
 
       case .internalError:
-        baseColor = judgeColors.internalError;
+        baseColor = judgeColors.internalError.withValues(
+          alpha: 0.87,
+        ); // black87
         iconData = Icons.error_outline;
         labelText = "System Error";
         break;

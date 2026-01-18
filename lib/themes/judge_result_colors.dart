@@ -12,14 +12,14 @@ class JudgeResultColors extends ThemeExtension<JudgeResultColors> {
   final Color internalError;
 
   const JudgeResultColors({
-    this.accepted = const Color(0xFF388E3C),
-    this.wrongAnswer = const Color(0xFFD32F2F),
-    this.timeLimitExceeded = const Color(0xFFEF6C00),
-    this.memoryLimitExceeded = const Color(0xFFD84315),
-    this.runtimeError = const Color(0xFF7B1FA2),
-    this.compilationError = const Color(0xFF455A64),
-    this.running = const Color(0xFF1976D2),
-    this.internalError = const Color(0xDD000000),
+    this.accepted = const Color(0xFF4CAF50),
+    this.wrongAnswer = const Color(0xFFF44336),
+    this.timeLimitExceeded = const Color(0xFFFF980F),
+    this.memoryLimitExceeded = const Color(0xFFFF5722),
+    this.runtimeError = const Color(0xFF9C27B0),
+    this.compilationError = const Color(0xFF607D8B),
+    this.running = const Color(0xFF2196F3),
+    this.internalError = const Color(0xFF000000),
   });
 
   @override
