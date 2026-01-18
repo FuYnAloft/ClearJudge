@@ -182,59 +182,66 @@ class SourceRenameFooter extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
       color: colorScheme.onPrimary,
-      height: 1.0,
-      leadingDistribution: .even,
+      fontFamily: 'monospace',
+      fontWeight: .bold,
+      letterSpacing: 0.0,
     );
     return Padding(
-      padding: .symmetric(horizontal: 8, vertical: 0),
+      padding: .symmetric(horizontal: 8, vertical: 6),
       child: Align(
         alignment: .centerRight,
-        child: Container(
-          decoration: BoxDecoration(
-            color: colorScheme.primary,
+        child: Tooltip(
+          message: 'Rename source file (does not affect the original file)',
+          child: InkWell(
             borderRadius: .all(.circular(10)),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 0),
-          child: Row(
-            mainAxisSize: .min,
-            children: [
-              IconButton(
-                padding: .all(6),
-                constraints: const BoxConstraints(),
-                onPressed: () async {
-                  final (String, String)? result =
-                      await showDialog<(String, String)>(
-                        context: context,
-                        builder: (context) => RenameDialog(
-                          baseName: baseName,
-                          extension: extension.startsWith('.')
-                              ? extension.substring(1)
-                              : extension,
-                        ),
-                      );
-                  if (result != null) {
-                    final (newBaseName, newExt) = result;
-                    if (!context.mounted) return;
-                    await context.read<SourceProvider>().renameFile(
-                      name: newBaseName,
-                      ext: newExt,
-                    );
-                  }
-                },
-                icon: Icon(Icons.edit, size: 14, color: colorScheme.onPrimary),
-                tooltip: 'Rename Source File',
-              ),
-              Flexible(
-                child: Text(
-                  baseName,
-                  style: textStyle,
-                  overflow: .ellipsis,
-                  maxLines: 1,
+            hoverColor: colorScheme.surface.withValues(alpha: 0.15),
+            splashColor: colorScheme.surface.withValues(alpha: 0.25),
+            onTap: () async {
+              final (String, String)? result =
+                  await showDialog<(String, String)>(
+                    context: context,
+                    builder: (context) => RenameDialog(
+                      baseName: baseName,
+                      extension: extension.startsWith('.')
+                          ? extension.substring(1)
+                          : extension,
+                    ),
+                  );
+              if (result != null) {
+                final (newBaseName, newExt) = result;
+                if (!context.mounted) return;
+                await context.read<SourceProvider>().renameFile(
+                  name: newBaseName,
+                  ext: newExt,
+                );
+              }
+            },
+            child: SizedBox(
+              height: .infinity,
+              child: Ink(
+                decoration: BoxDecoration(
+                  color: colorScheme.primary,
+                  borderRadius: .all(.circular(10)),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                child: Row(
+                  mainAxisSize: .min,
+                  children: [
+                    Icon(Icons.edit, size: 14, color: colorScheme.onPrimary),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        baseName,
+                        style: textStyle,
+                        overflow: .ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
+                    Text(extension, style: textStyle, maxLines: 1),
+                  ],
                 ),
               ),
-              Text(extension, style: textStyle, maxLines: 1),
-              const SizedBox(width: 6),
-            ],
+            ),
           ),
         ),
       ),
