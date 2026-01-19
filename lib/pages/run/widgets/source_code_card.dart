@@ -99,14 +99,15 @@ class SourceCodeCardBody extends StatelessWidget {
           return;
         }
       },
-      child: Consumer<SourceProvider>(
-        builder: (context, provider, _) {
-          final hasContent = provider.hasContent;
-
+      child: Selector<SourceProvider, (bool, String)>(
+        selector: (context, provider) =>
+            (provider.hasContent, provider.fileName),
+        builder: (context, record, _) {
+          final (hasContent, fileName) = record;
           // 如果没有文件，显示点击上传样式
           if (!hasContent) {
             return InkWell(
-              onTap: () => provider.pickFile(),
+              onTap: () => context.read<SourceProvider>().pickFile(),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -117,7 +118,7 @@ class SourceCodeCardBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    "Click to select source",
+                    "Click / Drop / Paste to select source",
                     style: TextStyle(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
@@ -153,7 +154,7 @@ class SourceCodeCardBody extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    provider.fileName,
+                    fileName,
                     style: TextStyle(
                       fontFamily: 'monospace',
                       fontSize: 14,
