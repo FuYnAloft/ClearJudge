@@ -2,14 +2,13 @@
 import 'package:clear_judge/widgets/dashed_drop_zone.dart';
 import 'package:clear_judge/widgets/provider_action.dart';
 import 'package:flutter/material.dart';
+import 'package:pasteboard/pasteboard.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/test_cases_provider.dart';
 
 class TestCasesCard extends StatelessWidget {
   const TestCasesCard({super.key});
-
-  get Pasteboard => null;
 
   @override
   Widget build(BuildContext context) {
