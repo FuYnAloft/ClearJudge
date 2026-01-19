@@ -67,7 +67,9 @@ class _RenameDialogState extends State<RenameDialog> {
         contentPadding: const EdgeInsets.only(top: 4, bottom: 8),
         border: const UnderlineInputBorder(),
         enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: colorScheme.outline.withOpacity(0.4)),
+          borderSide: BorderSide(
+            color: colorScheme.outline.withValues(alpha: 0.4),
+          ),
         ),
         suffixIcon: suffix,
         // 调整 suffix 图标的约束，防止它把输入框撑高

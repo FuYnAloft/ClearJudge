@@ -1,5 +1,4 @@
 ﻿import 'dart:io';
-import 'dart:math';
 import 'package:clear_judge/models/diff/diff_result.dart';
 import 'package:clear_judge/models/judge_result.dart';
 import 'package:clear_judge/models/judge_status.dart';
