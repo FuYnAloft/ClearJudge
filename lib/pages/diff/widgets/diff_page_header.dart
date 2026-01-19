@@ -1,6 +1,8 @@
-﻿import 'dart:io';
+﻿import 'dart:convert';
+import 'dart:io';
 import 'package:clear_judge/models/diff/diff_result.dart';
 import 'package:clear_judge/models/test_case.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:open_dir/open_dir.dart';
@@ -124,6 +126,7 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
                           onContentRequest: diffResult?.originalActual != null
                               ? () async => diffResult!.originalActual
                               : null,
+                          saveNameSuggestion: '${testCase.name}_actual.txt',
                         ),
                       ),
                     ],
@@ -163,6 +166,7 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
     String title = '',
     String? filePath,
     Future<String?> Function()? onContentRequest,
+    String? saveNameSuggestion,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
@@ -229,6 +233,25 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
               },
               icon: Icon(Icons.copy_all_rounded),
               tooltip: 'Copy to clipboard',
+            ),
+          if (saveNameSuggestion != null && onContentRequest != null)
+            IconButton(
+              onPressed: () async {
+                final content = await onContentRequest();
+                if (content == null) return;
+                String? outputFile = await FilePicker.platform.saveFile(
+                  dialogTitle: 'Save as...',
+                  fileName: saveNameSuggestion,
+                  bytes: utf8.encode(content),
+                );
+                if (outputFile != null) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Saved to $outputFile')),
+                  );
+                }
+              },
+              icon: Icon(Icons.save_rounded),
+              tooltip: 'Save as...',
             ),
         ],
       ),
