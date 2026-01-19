@@ -9,7 +9,6 @@ class JudgeResultColors extends ThemeExtension<JudgeResultColors> {
   final Color runtimeError;
   final Color compilationError;
   final Color running;
-  final Color internalError;
 
   const JudgeResultColors({
     this.accepted = const Color(0xFF4CAF50),
@@ -19,7 +18,6 @@ class JudgeResultColors extends ThemeExtension<JudgeResultColors> {
     this.runtimeError = const Color(0xFF9C27B0),
     this.compilationError = const Color(0xFF607D8B),
     this.running = const Color(0xFF2196F3),
-    this.internalError = const Color(0xFF000000),
   });
 
   @override
@@ -41,7 +39,6 @@ class JudgeResultColors extends ThemeExtension<JudgeResultColors> {
       runtimeError: runtimeError ?? this.runtimeError,
       compilationError: compilationError ?? this.compilationError,
       running: running ?? this.running,
-      internalError: internalError ?? this.internalError,
     );
   }
 
@@ -71,7 +68,6 @@ class JudgeResultColors extends ThemeExtension<JudgeResultColors> {
         t,
       )!,
       running: Color.lerp(running, other.running, t)!,
-      internalError: Color.lerp(internalError, other.internalError, t)!,
     );
   }
 }

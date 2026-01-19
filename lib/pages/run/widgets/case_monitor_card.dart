@@ -300,9 +300,7 @@ class _StatusAppearance {
         break;
 
       case .internalError:
-        baseColor = judgeColors.internalError.withValues(
-          alpha: 0.87,
-        ); // black87
+        baseColor = scheme.onPrimaryContainer;
         iconData = Icons.error_outline;
         labelText = "System Error";
         break;
