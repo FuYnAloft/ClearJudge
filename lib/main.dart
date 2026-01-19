@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:clear_judge/providers/theme_mode_controller.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -11,7 +10,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'app_shell.dart';
 import 'generated/l10n.dart';
-import 'pages/main_page.dart';
+import 'pages/main_scaffold.dart';
 import 'pages/run/providers/source_provider.dart';
 import 'pages/run/providers/test_cases_provider.dart';
 import 'providers/global_settings_provider.dart';
@@ -155,7 +154,7 @@ class MyApp extends StatelessWidget {
           return AppShell(navigator: child!);
         },
         // 这里的 home 实际上是 Navigator 栈底的页面
-        home: const MainPage(),
+        home: const MainScaffold(),
       ),
     );
   }

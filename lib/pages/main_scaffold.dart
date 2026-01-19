@@ -4,14 +4,14 @@ import 'run/run_page.dart';
 import 'bank_page.dart';
 import '../navigation/nav_config.dart';
 
-class MainPage extends StatefulWidget {
-  const MainPage({super.key});
+class MainScaffold extends StatefulWidget {
+  const MainScaffold({super.key});
 
   @override
-  State<MainPage> createState() => _MainPageState();
+  State<MainScaffold> createState() => _MainScaffoldState();
 }
 
-class _MainPageState extends State<MainPage> {
+class _MainScaffoldState extends State<MainScaffold> {
   var selectedIndex = 0;
 
   @override
