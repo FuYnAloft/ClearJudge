@@ -128,9 +128,11 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
       height: widget.lineHeight,
       color: bgColor,
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      alignment: isEllipsis ? .center : .centerLeft, // 如果是省略号则居中
+      alignment: isEllipsis ? .center : .centerLeft,
+      // 如果是省略号则居中
       child: Text(
-        '$text\r\n', // 复制时有换行 TODO: 确认在Linux上的表现
+        '$text${lineNum != null ? '\r\n' : ''}', // TODO: 确认在Linux上的表现
+        // 复制时有换行，如果lineNum是空说明是填充行，不应该有换行
         style: widget.textStyle,
         maxLines: 1,
         overflow: TextOverflow.fade, // 溢出淡出
