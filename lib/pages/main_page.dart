@@ -55,7 +55,10 @@ class _MainPageState extends State<MainPage> {
               child: Row(
                 children: [
                   NavigationRail(
-                    leading: ThemeModeToggleButton(),
+                    leading: Padding(
+                      padding: const .only(top: 50),
+                      child: ThemeModeToggleButton(),
+                    ),
                     // 使用统一配置生成 destinations（支持本地化）
                     selectedIndex: selectedIndex,
                     destinations: navEntries
@@ -74,7 +77,7 @@ class _MainPageState extends State<MainPage> {
                     },
                     labelType: .all,
                     useIndicator: true,
-                    groupAlignment: -0.2,
+                    groupAlignment: -0.3,
                     backgroundColor: Colors.transparent,
                     indicatorColor: Theme.of(
                       context,
