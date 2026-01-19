@@ -192,7 +192,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
                   final line = widget.diffLines[index];
                   return _buildCell(
                     text: line.left,
-                    lineNum: null,
+                    lineNum: line.leftLineNumber,
                     isGutter: false,
                     isLeft: true,
                     opType: line.operationType,
@@ -250,7 +250,7 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
                   final line = widget.diffLines[index];
                   return _buildCell(
                     text: line.right,
-                    lineNum: null,
+                    lineNum: line.rightLineNumber,
                     isGutter: false,
                     isLeft: false,
                     opType: line.operationType,
