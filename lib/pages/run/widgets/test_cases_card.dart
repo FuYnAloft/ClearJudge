@@ -1,6 +1,5 @@
 ﻿import 'package:clear_judge/widgets/control_card.dart';
 import 'package:clear_judge/widgets/dashed_drop_zone.dart';
-import 'package:clear_judge/widgets/provider_action.dart';
 import 'package:flutter/material.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:provider/provider.dart';
@@ -131,10 +130,9 @@ class TestCasesFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return ProviderAction<TestCasesProvider, bool>(
-      selector: (provider) =>
-          provider.pairedCases.isNotEmpty || provider.orphanCases.isNotEmpty,
-      builder: (context, hasCases, notifier) {
+    return Selector<TestCasesProvider, bool>(
+      selector: (_, p) => p.pairedCases.isNotEmpty || p.orphanCases.isNotEmpty,
+      builder: (_, hasCases, _) {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           color: colorScheme.surfaceContainer,
@@ -142,7 +140,8 @@ class TestCasesFooter extends StatelessWidget {
             children: [
               Expanded(
                 child: TextButton.icon(
-                  onPressed: () => notifier.pickFiles(),
+                  onPressed: () =>
+                      context.read<TestCasesProvider>().pickFiles(),
                   icon: const Icon(Icons.add, size: 18),
                   label: const Text("Add"),
                   style: TextButton.styleFrom(
@@ -153,7 +152,7 @@ class TestCasesFooter extends StatelessWidget {
               if (hasCases) ...[
                 const VerticalDivider(width: 8, indent: 4, endIndent: 4),
                 IconButton(
-                  onPressed: () => notifier.clear(),
+                  onPressed: () => context.read<TestCasesProvider>().clear(),
                   icon: const Icon(Icons.delete_outline, size: 18),
                   tooltip: "Clear All",
                   style: IconButton.styleFrom(
