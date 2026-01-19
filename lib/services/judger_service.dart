@@ -8,7 +8,6 @@ import 'package:clear_judge/models/run_status.dart';
 import 'package:clear_judge/utils/text_file_utils.dart';
 
 class JudgerService {
-  // TODO: 实现判题逻辑
   /// 核心评测方法
   /// [runResult] 运行结果，包含 stdout
   /// [expectPath] 预期输出文件的路径
@@ -26,8 +25,8 @@ class JudgerService {
     final actualBytes = runResult.stdout;
 
     // 3. 解码
-    String? expectedOutput = tryDecode(expectedBytes);
-    String? actualOutput = tryDecode(actualBytes);
+    String? expectedOutput = tryDecode(expectedBytes, encodings: const []);
+    String? actualOutput = tryDecode(actualBytes, encodings: const []);
 
     if (expectedOutput == null || actualOutput == null) {
       if (expectedBytes == actualBytes) {
@@ -67,11 +66,10 @@ class JudgerService {
 
   String? _extractErrorMessage(RunResult res) {
     if (res.stderr.isNotEmpty) {
-      // 简单转换 stderr 为 string，真实场景可能需要处理编码
-      // TODO: 处理可能的二进制输出
-      try {
-        return String.fromCharCodes(res.stderr);
-      } catch (_) {
+      final err = tryDecode(res.stderr);
+      if (err != null) {
+        return err;
+      } else {
         return "Binary stderr output";
       }
     }
