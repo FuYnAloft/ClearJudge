@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:clear_judge/providers/theme_mode_controller.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -99,6 +100,7 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => JudgeExecutionProvider(jobManager),
         ),
+        ChangeNotifierProvider(create: (_) => ThemeModeController(.system)),
       ],
       child: const MyApp(),
     ),
@@ -121,38 +123,40 @@ class MyApp extends StatelessWidget {
       brightness: .dark,
     );
 
-    return MaterialApp(
-      localizationsDelegates: [
-        S.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: S.delegate.supportedLocales,
+    return Selector<ThemeModeController, ThemeMode>(
+      selector: (_, p) => p.mode,
+      builder: (_, mode, _) => MaterialApp(
+        localizationsDelegates: [
+          S.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: S.delegate.supportedLocales,
 
-      debugShowCheckedModeBanner: false,
-      // debugShowMaterialGrid: true,
-      title: 'Clear Judge App',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: lightColorScheme,
-        scaffoldBackgroundColor: lightColorScheme.surfaceContainerLowest,
-        extensions: const [JudgeResultColors()],
+        debugShowCheckedModeBanner: false,
+        // debugShowMaterialGrid: true,
+        title: 'Clear Judge App',
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: lightColorScheme,
+          scaffoldBackgroundColor: lightColorScheme.surfaceContainerLowest,
+          extensions: const [JudgeResultColors()],
+        ),
+        darkTheme: ThemeData(
+          useMaterial3: true,
+          colorScheme: darkColorScheme,
+          scaffoldBackgroundColor: darkColorScheme.surfaceContainerLowest,
+          extensions: const [JudgeResultColors()],
+        ),
+        themeMode: mode,
+        // 核心架构：使用 builder 在 Navigator 外层包裹 Shell
+        builder: (context, child) {
+          return AppShell(navigator: child!);
+        },
+        // 这里的 home 实际上是 Navigator 栈底的页面
+        home: const MainPage(),
       ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorScheme: darkColorScheme,
-        scaffoldBackgroundColor: darkColorScheme.surfaceContainerLowest,
-        extensions: const [JudgeResultColors()],
-      ),
-      themeMode: kDebugMode ? .light : .system,
-      // 开发阶段暂时手动指定
-      // 核心架构：使用 builder 在 Navigator 外层包裹 Shell
-      builder: (context, child) {
-        return AppShell(navigator: child!);
-      },
-      // 这里的 home 实际上是 Navigator 栈底的页面
-      home: const MainPage(),
     );
   }
 }
