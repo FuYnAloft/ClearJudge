@@ -1,6 +1,7 @@
 ﻿import 'dart:io';
 import 'package:clear_judge/models/test_case.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:open_dir/open_dir.dart';
 import 'package:path/path.dart' as p;
 
@@ -18,9 +19,9 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final scheme = Theme.of(context).colorScheme;
     final testCase = widget.testCase;
+    final messenger = ScaffoldMessenger.of(context);
     // 输入文件信息
     return Ink(
       decoration: BoxDecoration(
@@ -44,6 +45,28 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
                     label: 'input',
                     title: 'Input: ${testCase.inputFileName}',
                     filePath: testCase.inputPath,
+                    onContentRequest: testCase.inputPath != null
+                        ? () async {
+                            if (testCase.inputPath == null) {
+                              messenger.showSnackBar(
+                                SnackBar(content: Text('Unknown error.')),
+                              );
+                              return null;
+                            }
+                            final file = File(testCase.inputPath!);
+                            if (await file.exists()) {
+                              return await file.readAsString();
+                            }
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Input file does not exist: ${testCase.inputPath}',
+                                ),
+                              ),
+                            );
+                            return null;
+                          }
+                        : null,
                   ),
                 ),
                 Divider(height: 1, color: scheme.outlineVariant),
@@ -61,6 +84,28 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
                           label: 'expected',
                           title: 'Expected output: ${testCase.expectFileName}',
                           filePath: testCase.expectPath,
+                          onContentRequest: testCase.expectPath != null
+                              ? () async {
+                                  if (testCase.expectPath == null) {
+                                    messenger.showSnackBar(
+                                      SnackBar(content: Text('Unknown error.')),
+                                    );
+                                    return null;
+                                  }
+                                  final file = File(testCase.expectPath!);
+                                  if (await file.exists()) {
+                                    return await file.readAsString();
+                                  }
+                                  messenger.showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Expected output file does not exist: ${testCase.expectPath}',
+                                      ),
+                                    ),
+                                  );
+                                  return null;
+                                }
+                              : null,
                         ),
                       ),
                       VerticalDivider(width: 1, color: scheme.outlineVariant),
@@ -108,9 +153,11 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
     String? label,
     String title = '',
     String? filePath,
+    Future<String?> Function()? onContentRequest,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final messenger = ScaffoldMessenger.of(context);
 
     return Padding(
       padding: .symmetric(vertical: 8, horizontal: 16),
@@ -146,7 +193,7 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
               onPressed: () async {
                 if (!await File(filePath).exists()) {
                   if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
+                  messenger.showSnackBar(
                     SnackBar(content: Text('File does not exist: $filePath')),
                   );
                   return;
@@ -158,6 +205,21 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
               },
               icon: Icon(Icons.open_in_new_rounded),
               tooltip: 'Open in file explorer',
+            ),
+          if (onContentRequest != null)
+            IconButton(
+              onPressed: () async {
+                final content = await onContentRequest();
+                if (content != null) {
+                  await Clipboard.setData(ClipboardData(text: content));
+                  if (!context.mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Copied to clipboard')),
+                  );
+                }
+              },
+              icon: Icon(Icons.copy_all_rounded),
+              tooltip: 'Copy to clipboard',
             ),
         ],
       ),
