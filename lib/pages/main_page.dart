@@ -53,6 +53,7 @@ class _MainPageState extends State<MainPage> {
               child: Row(
                 children: [
                   NavigationRail(
+                    leading: ThemeModeToggleButton(),
                     // 使用统一配置生成 destinations（支持本地化）
                     selectedIndex: selectedIndex,
                     destinations: navEntries
