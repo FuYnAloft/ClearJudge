@@ -13,7 +13,7 @@ class DiffRejectMessage {
 
   DiffRejectMessage.binary({this.rejectButSame = false, String? message})
     : reason = DiffRejectReason.binary,
-      message = message ?? 'Binary content cannot be diffed';
+      message = message ?? 'Binary content or Unknown encoding format';
 
   DiffRejectMessage.tooLarge({this.rejectButSame = false, String? message})
     : reason = DiffRejectReason.tooLarge,

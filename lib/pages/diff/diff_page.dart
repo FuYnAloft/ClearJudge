@@ -28,6 +28,7 @@ class _DiffPageState extends State<DiffPage> {
   Widget build(BuildContext context) {
     final testCase = widget.testCase;
     final diffResult = widget.diffResult;
+    final rejectMessage = widget.diffResult?.rejectMessage;
 
     return Shortcuts(
       shortcuts: const {
@@ -53,10 +54,24 @@ class _DiffPageState extends State<DiffPage> {
             body: Column(
               children: [
                 if (widget.errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.all(8.0),
-                    child: SelectableText(
-                      widget.errorMessage!,
+                  Expanded(
+                    child: Align(
+                      alignment: .xy(0, -0.15),
+                      child: SelectableText(
+                        widget.errorMessage!,
+                        style: const TextStyle(
+                          color: Colors.red,
+                          fontWeight: .bold,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ),
+                  ),
+                if (rejectMessage != null)
+                  Center(
+                    child: Text(
+                      'Diff was rejected because: ${rejectMessage.message}${(rejectMessage.rejectButSame ? '\n(but contents are the same)' : '')}',
+                      textAlign: .center,
                       style: const TextStyle(
                         color: Colors.red,
                         fontWeight: .bold,
