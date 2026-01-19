@@ -1,5 +1,8 @@
-﻿import 'package:clear_judge/models/test_case.dart';
+﻿import 'dart:io';
+import 'package:clear_judge/models/test_case.dart';
 import 'package:flutter/material.dart';
+import 'package:open_dir/open_dir.dart';
+import 'package:path/path.dart' as p;
 
 class DiffPageHeader extends StatefulWidget {
   final TestCase testCase;
@@ -36,10 +39,11 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
                 SizedBox(
                   height: 60,
                   child: _buildFileInfo(
-                    theme: theme,
+                    context,
+                    icon: Icon(Icons.input_rounded, color: Colors.blue),
                     label: 'input',
                     title: 'Input: ${testCase.inputFileName}',
-                    icon: Icon(Icons.input_rounded, color: Colors.blue),
+                    filePath: testCase.inputPath,
                   ),
                 ),
                 Divider(height: 1, color: scheme.outlineVariant),
@@ -49,22 +53,23 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
                     children: [
                       Expanded(
                         child: _buildFileInfo(
-                          theme: theme,
-                          label: 'expected',
-                          title: 'Expected output: ${testCase.expectFileName}',
+                          context,
                           icon: Icon(
                             Icons.fact_check_outlined,
                             color: Colors.green,
                           ),
+                          label: 'expected',
+                          title: 'Expected output: ${testCase.expectFileName}',
+                          filePath: testCase.expectPath,
                         ),
                       ),
                       VerticalDivider(width: 1, color: scheme.outlineVariant),
                       Expanded(
                         child: _buildFileInfo(
-                          theme: theme,
+                          context,
+                          icon: Icon(Icons.output_outlined, color: Colors.red),
                           label: 'actual',
                           title: 'Actual Output',
-                          icon: Icon(Icons.output_outlined, color: Colors.red),
                         ),
                       ),
                     ],
@@ -97,40 +102,65 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
     );
   }
 
-  Widget _buildFileInfo({
-    required ThemeData theme,
+  Widget _buildFileInfo(
+    BuildContext context, {
     Icon icon = const Icon(Icons.insert_drive_file),
     String? label,
     String title = '',
-  }) => Padding(
-    padding: .symmetric(vertical: 8, horizontal: 16),
-    child: Row(
-      children: [
-        icon,
-        const SizedBox(width: 8),
-        Column(
-          mainAxisAlignment: .center,
-          crossAxisAlignment: .start,
-          children: [
-            if (label != null)
+    String? filePath,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: .symmetric(vertical: 8, horizontal: 16),
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: 8),
+          Column(
+            mainAxisAlignment: .center,
+            crossAxisAlignment: .start,
+            children: [
+              if (label != null)
+                Text(
+                  label,
+                  style: textTheme.labelSmall?.copyWith(
+                    fontFamily: 'monospace',
+                    color: colorScheme.outline,
+                    height: 0.75,
+                  ),
+                ),
               Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(
+                title,
+                style: textTheme.titleMedium?.copyWith(
                   fontFamily: 'monospace',
-                  color: theme.colorScheme.outline,
-                  height: 0.75,
+                  fontWeight: .w600,
                 ),
               ),
-            Text(
-              title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontFamily: 'monospace',
-                fontWeight: .w600,
-              ),
+            ],
+          ),
+          const Spacer(),
+          if (filePath != null)
+            IconButton(
+              onPressed: () async {
+                if (!await File(filePath).exists()) {
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('File does not exist: $filePath')),
+                  );
+                  return;
+                }
+                await OpenDir().openNativeDir(
+                  path: p.dirname(filePath),
+                  highlightedFileName: p.basename(filePath),
+                );
+              },
+              icon: Icon(Icons.open_in_new_rounded),
+              tooltip: 'Open in file explorer',
             ),
-          ],
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
