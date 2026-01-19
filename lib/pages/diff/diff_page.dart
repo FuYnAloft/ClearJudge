@@ -41,7 +41,7 @@ class _DiffPageState extends State<DiffPage> {
           child: Column(
             children: [
               // header区
-              DiffPageHeader(testCase: testCase),
+              DiffPageHeader(testCase: testCase, diffResult: diffResult),
               // 错误信息显示区
               if (widget.errorMessage != null)
                 Flexible(

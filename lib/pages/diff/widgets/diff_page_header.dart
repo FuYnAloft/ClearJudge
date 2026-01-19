@@ -1,4 +1,5 @@
 ﻿import 'dart:io';
+import 'package:clear_judge/models/diff/diff_result.dart';
 import 'package:clear_judge/models/test_case.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,8 +8,9 @@ import 'package:path/path.dart' as p;
 
 class DiffPageHeader extends StatefulWidget {
   final TestCase testCase;
+  final DiffResult? diffResult;
 
-  const DiffPageHeader({super.key, required this.testCase});
+  const DiffPageHeader({super.key, required this.testCase, this.diffResult});
 
   @override
   State<DiffPageHeader> createState() => _DiffPageHeaderState();
@@ -19,8 +21,9 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     final testCase = widget.testCase;
+    final diffResult = widget.diffResult;
+    final scheme = Theme.of(context).colorScheme;
     final messenger = ScaffoldMessenger.of(context);
     // 输入文件信息
     return Ink(
@@ -86,6 +89,9 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
                           filePath: testCase.expectPath,
                           onContentRequest: testCase.expectPath != null
                               ? () async {
+                                  if (diffResult?.originalExpected != null) {
+                                    return diffResult!.originalExpected;
+                                  }
                                   if (testCase.expectPath == null) {
                                     messenger.showSnackBar(
                                       SnackBar(content: Text('Unknown error.')),
@@ -115,6 +121,9 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
                           icon: Icon(Icons.output_outlined, color: Colors.red),
                           label: 'actual',
                           title: 'Actual Output',
+                          onContentRequest: diffResult?.originalActual != null
+                              ? () async => diffResult!.originalActual
+                              : null,
                         ),
                       ),
                     ],
