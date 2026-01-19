@@ -30,6 +30,57 @@ class _DiffPageState extends State<DiffPage> {
     final diffResult = widget.diffResult;
     final rejectMessage = widget.diffResult?.rejectMessage;
 
+    return _escapeHotkeyWrap(
+      Scaffold(
+        appBar: AppBar(
+          title: Text('Diff result on test case #${testCase.name}'),
+        ),
+        body: Center(
+          child: Column(
+            children: [
+              if (widget.errorMessage != null)
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const .symmetric(vertical: 30),
+                      child: Text(
+                        widget.errorMessage!,
+                        style: const TextStyle(
+                          color: Colors.red,
+                          fontWeight: .bold,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              if (rejectMessage != null)
+                Center(
+                  child: Padding(
+                    padding: const .symmetric(vertical: 8),
+                    child: Text(
+                      'Diff was rejected because: ${rejectMessage.message}${(rejectMessage.rejectButSame ? '\n(but contents are the same)' : '')}',
+                      textAlign: .center,
+                      style: const TextStyle(
+                        color: Colors.red,
+                        fontWeight: .bold,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
+                ),
+              if (diffResult != null)
+                Expanded(
+                  child: SideBySideDiffView(diffLines: diffResult.fullDiffs),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _escapeHotkeyWrap(Widget content) {
     return Shortcuts(
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.escape): _PopIntent(),
@@ -47,45 +98,7 @@ class _DiffPageState extends State<DiffPage> {
         },
         child: Focus(
           autofocus: true, // 非常关键！
-          child: Scaffold(
-            appBar: AppBar(
-              title: Text('Diff result on test case #${testCase.name}'),
-            ),
-            body: Column(
-              children: [
-                if (widget.errorMessage != null)
-                  Expanded(
-                    child: Align(
-                      alignment: .xy(0, -0.15),
-                      child: SelectableText(
-                        widget.errorMessage!,
-                        style: const TextStyle(
-                          color: Colors.red,
-                          fontWeight: .bold,
-                          fontFamily: 'monospace',
-                        ),
-                      ),
-                    ),
-                  ),
-                if (rejectMessage != null)
-                  Center(
-                    child: Text(
-                      'Diff was rejected because: ${rejectMessage.message}${(rejectMessage.rejectButSame ? '\n(but contents are the same)' : '')}',
-                      textAlign: .center,
-                      style: const TextStyle(
-                        color: Colors.red,
-                        fontWeight: .bold,
-                        fontFamily: 'monospace',
-                      ),
-                    ),
-                  ),
-                if (diffResult != null)
-                  Expanded(
-                    child: SideBySideDiffView(diffLines: diffResult.fullDiffs),
-                  ),
-              ],
-            ),
-          ),
+          child: content,
         ),
       ),
     );
