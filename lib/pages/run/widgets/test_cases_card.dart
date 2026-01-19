@@ -53,10 +53,12 @@ class TestCaseSelectCardBody extends StatelessWidget {
 
           final pairedCount = provider.pairedCases.length;
           final orphanCount = provider.orphanCases.length;
-          final hasCases = pairedCount > 0 || orphanCount > 0;
+          final unknownCount = provider.unknownFiles.length;
+          final hasCases =
+              pairedCount > 0 || orphanCount > 0 || unknownCount > 0;
 
           return InkWell(
-            onTap: () => provider.pickFiles(), // 点击空白处也能加文件
+            onTap: () => provider.pickFiles(),
             child: Center(
               child: hasCases
                   ? Column(
@@ -86,6 +88,17 @@ class TestCaseSelectCardBody extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 11,
                                 color: colorScheme.error,
+                              ),
+                            ),
+                          ),
+                        if (unknownCount > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4.0),
+                            child: Text(
+                              "$unknownCount unknown files",
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colorScheme.outline,
                               ),
                             ),
                           ),
