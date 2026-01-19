@@ -16,6 +16,8 @@ class ThemeModeToggleButton extends StatelessWidget {
       ThemeMode.dark => (Icons.dark_mode, 'Dark theme'),
     };
 
+    const borderRadius = 12.0;
+
     return Tooltip(
       message: tooltip,
       child: SizedBox(
@@ -23,10 +25,14 @@ class ThemeModeToggleButton extends StatelessWidget {
         height: 56,
         child: Material(
           color: Theme.of(context).colorScheme.primaryContainer,
-          shape: const CircleBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(borderRadius),
+          ),
           elevation: 0, // 明确不要 elevation
           child: InkWell(
-            customBorder: const CircleBorder(),
+            customBorder: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+            ),
             onTap: controller.nextMode,
             child: Icon(
               icon,
