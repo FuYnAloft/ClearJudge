@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:clear_judge/widgets/theme_mode_toggle_button.dart';
+import 'package:flutter/material.dart';
 import 'run/run_page.dart';
 import 'bank_page.dart';
 import '../navigation/nav_config.dart';
@@ -21,9 +22,11 @@ class _MainPageState extends State<MainPage> {
       _ => const Center(child: Text('404')),
     };
     final borderRadius = 24.0;
+    final isDesktopLayout = MediaQuery.of(context).size.width > 600;
     return Scaffold(
-      bottomNavigationBar: MediaQuery.of(context).size.width <= 600
-          ? NavigationBar(
+      bottomNavigationBar: isDesktopLayout
+          ? null
+          : NavigationBar(
               selectedIndex: selectedIndex,
               onDestinationSelected: (value) {
                 setState(() {
@@ -43,11 +46,10 @@ class _MainPageState extends State<MainPage> {
                     ),
                   )
                   .toList(),
-            )
-          : null,
+            ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth > 600) {
+          if (isDesktopLayout) {
             return Container(
               color: Theme.of(context).colorScheme.surfaceContainerHigh,
               child: Row(
