@@ -2,6 +2,7 @@
 import 'package:clear_judge/models/test_case.dart';
 import 'package:clear_judge/pages/diff/widgets/side_by_side_diff_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class DiffPage extends StatefulWidget {
   final TestCase testCase;
@@ -28,28 +29,54 @@ class _DiffPageState extends State<DiffPage> {
     final testCase = widget.testCase;
     final diffResult = widget.diffResult;
 
-    return Scaffold(
-      appBar: AppBar(title: Text('Diff result on test case #${testCase.name}')),
-      body: Column(
-        children: [
-          if (widget.errorMessage != null)
-            Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: SelectableText(
-                widget.errorMessage!,
-                style: const TextStyle(
-                  color: Colors.red,
-                  fontWeight: .bold,
-                  fontFamily: 'monospace',
-                ),
-              ),
+    return Shortcuts(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.escape): _PopIntent(),
+      },
+      child: Actions(
+        actions: {
+          _PopIntent: CallbackAction<_PopIntent>(
+            onInvoke: (intent) {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              }
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true, // 非常关键！
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text('Diff result on test case #${testCase.name}'),
             ),
-          if (diffResult != null)
-            Expanded(
-              child: SideBySideDiffView(diffLines: diffResult.fullDiffs),
+            body: Column(
+              children: [
+                if (widget.errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: SelectableText(
+                      widget.errorMessage!,
+                      style: const TextStyle(
+                        color: Colors.red,
+                        fontWeight: .bold,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
+                if (diffResult != null)
+                  Expanded(
+                    child: SideBySideDiffView(diffLines: diffResult.fullDiffs),
+                  ),
+              ],
             ),
-        ],
+          ),
+        ),
       ),
     );
   }
+}
+
+class _PopIntent extends Intent {
+  const _PopIntent();
 }
