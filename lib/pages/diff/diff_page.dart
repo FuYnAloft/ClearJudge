@@ -4,6 +4,8 @@ import 'package:clear_judge/pages/diff/widgets/side_by_side_diff_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'widgets/diff_page_header.dart';
+
 class DiffPage extends StatefulWidget {
   final TestCase testCase;
   final DiffResult? diffResult;
@@ -33,17 +35,20 @@ class _DiffPageState extends State<DiffPage> {
     return _escapeHotkeyWrap(
       Scaffold(
         appBar: AppBar(
-          title: Text('Diff result on test case #${testCase.name}'),
+          title: Text('Diff result on test case # ${testCase.name}'),
         ),
         body: Center(
           child: Column(
             children: [
+              // header区
+              DiffPageHeader(testCase: testCase),
+              // 错误信息显示区
               if (widget.errorMessage != null)
                 Flexible(
                   child: SingleChildScrollView(
                     child: Padding(
-                      padding: const .symmetric(vertical: 30),
-                      child: Text(
+                      padding: const .symmetric(vertical: 30, horizontal: 10),
+                      child: SelectableText(
                         widget.errorMessage!,
                         style: const TextStyle(
                           color: Colors.red,
@@ -54,6 +59,8 @@ class _DiffPageState extends State<DiffPage> {
                     ),
                   ),
                 ),
+
+              // diff拒绝信息显示区
               if (rejectMessage != null)
                 Center(
                   child: Padding(
@@ -69,9 +76,15 @@ class _DiffPageState extends State<DiffPage> {
                     ),
                   ),
                 ),
+
+              // 差异对比视图
               if (diffResult != null)
                 Expanded(
-                  child: SideBySideDiffView(diffLines: diffResult.fullDiffs),
+                  child: SideBySideDiffView(
+                    diffLines: isContextDiff
+                        ? diffResult.contextDiffs
+                        : diffResult.fullDiffs,
+                  ),
                 ),
             ],
           ),
