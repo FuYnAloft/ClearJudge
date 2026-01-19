@@ -26,80 +26,82 @@ class ControlCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Card(
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: colorScheme.outlineVariant),
-      ),
-      color: colorScheme.surfaceContainer,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // --- Header ---
-          SizedBox(
-            height: headerHeight,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
-              child: Row(
-                children: [
-                  Icon(icon, size: 18, color: colorScheme.primary),
-                  const SizedBox(width: 8),
-                  // 标题区域：占满剩余空间，支持省略号
-                  Expanded(
-                    child: Text(
-                      title.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                        color: colorScheme.onSurfaceVariant,
+    return FocusTraversalGroup(
+      child: Card(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: colorScheme.outlineVariant),
+        ),
+        color: colorScheme.surfaceContainer,
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // --- Header ---
+            SizedBox(
+              height: headerHeight,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 18, color: colorScheme.primary),
+                    const SizedBox(width: 8),
+                    // 标题区域：占满剩余空间，支持省略号
+                    Expanded(
+                      child: Text(
+                        title.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
-                  // Actions 区域
-                  if (actions.isNotEmpty)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: actions.indexed.expand((entry) {
-                        final (index, widget) = entry;
-                        return [
-                          if (index > 0)
-                            const VerticalDivider(
-                              width: 4,
-                              indent: 6,
-                              endIndent: 6,
-                            ),
-                          widget,
-                        ];
-                      }).toList(),
-                    ),
-                ],
+                    // Actions 区域
+                    if (actions.isNotEmpty)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: actions.indexed.expand((entry) {
+                          final (index, widget) = entry;
+                          return [
+                            if (index > 0)
+                              const VerticalDivider(
+                                width: 4,
+                                indent: 6,
+                                endIndent: 6,
+                              ),
+                            widget,
+                          ];
+                        }).toList(),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
 
-          const Divider(height: 1),
-
-          // --- Body ---
-          Expanded(
-            child: Material(color: colorScheme.surface, child: child),
-          ),
-
-          // --- Footer ---
-          if (footer != null) ...[
             const Divider(height: 1),
-            Container(
-              height: footerHeight,
-              alignment: Alignment.centerLeft,
-              child: footer,
+
+            // --- Body ---
+            Expanded(
+              child: Material(color: colorScheme.surface, child: child),
             ),
+
+            // --- Footer ---
+            if (footer != null) ...[
+              const Divider(height: 1),
+              Container(
+                height: footerHeight,
+                alignment: Alignment.centerLeft,
+                child: footer,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

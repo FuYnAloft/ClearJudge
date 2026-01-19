@@ -54,34 +54,36 @@ class _MainScaffoldState extends State<MainScaffold> {
               color: Theme.of(context).colorScheme.surfaceContainerHigh,
               child: Row(
                 children: [
-                  NavigationRail(
-                    leading: Padding(
-                      padding: const .only(top: 50),
-                      child: ThemeModeToggleButton(),
+                  FocusTraversalGroup(
+                    child: NavigationRail(
+                      leading: Padding(
+                        padding: const .only(top: 50),
+                        child: ThemeModeToggleButton(),
+                      ),
+                      // 使用统一配置生成 destinations（支持本地化）
+                      selectedIndex: selectedIndex,
+                      destinations: navEntries
+                          .map(
+                            (e) => NavigationRailDestination(
+                              icon: Icon(e.icon),
+                              selectedIcon: Icon(e.activeIcon),
+                              label: Text(e.label(context)),
+                            ),
+                          )
+                          .toList(),
+                      onDestinationSelected: (value) {
+                        setState(() {
+                          selectedIndex = value;
+                        });
+                      },
+                      labelType: .all,
+                      useIndicator: true,
+                      groupAlignment: -0.3,
+                      backgroundColor: Colors.transparent,
+                      indicatorColor: Theme.of(
+                        context,
+                      ).colorScheme.inversePrimary,
                     ),
-                    // 使用统一配置生成 destinations（支持本地化）
-                    selectedIndex: selectedIndex,
-                    destinations: navEntries
-                        .map(
-                          (e) => NavigationRailDestination(
-                            icon: Icon(e.icon),
-                            selectedIcon: Icon(e.activeIcon),
-                            label: Text(e.label(context)),
-                          ),
-                        )
-                        .toList(),
-                    onDestinationSelected: (value) {
-                      setState(() {
-                        selectedIndex = value;
-                      });
-                    },
-                    labelType: .all,
-                    useIndicator: true,
-                    groupAlignment: -0.3,
-                    backgroundColor: Colors.transparent,
-                    indicatorColor: Theme.of(
-                      context,
-                    ).colorScheme.inversePrimary,
                   ),
                   Expanded(
                     child: ClipRRect(
