@@ -8,12 +8,16 @@ import 'diff_line.dart';
 class DiffResult {
   final List<String> expectedLines;
   final List<String> actualLines;
+  final String? originalExpected;
+  final String? originalActual;
   final DiffRejectMessage? rejectMessage;
   late final SequenceMatcher<String>? _matcher;
 
   DiffResult._internal(
     this.expectedLines,
     this.actualLines,
+    this.originalExpected,
+    this.originalActual,
     this.rejectMessage,
   ) {
     if (rejectMessage == null) {
@@ -45,14 +49,31 @@ class DiffResult {
           message: 'Content exceeds maximum lines ($maxLines)',
           rejectButSame: isSame,
         ),
+        originalExpected: expected,
+        originalActual: actual,
       );
     }
 
-    return DiffResult._internal(expectedLines, actualLines, null);
+    return DiffResult._internal(
+      expectedLines,
+      actualLines,
+      expected,
+      actual,
+      null,
+    );
   }
 
-  DiffResult.reject(DiffRejectMessage rejectMessage)
-    : this._internal(const [], const [], rejectMessage);
+  DiffResult.reject(
+    DiffRejectMessage rejectMessage, {
+    String? originalExpected,
+    String? originalActual,
+  }) : this._internal(
+         const [],
+         const [],
+         originalExpected,
+         originalActual,
+         rejectMessage,
+       );
 
   bool get isRejected => rejectMessage != null;
 
