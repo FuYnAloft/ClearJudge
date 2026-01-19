@@ -4,6 +4,7 @@
 
 list(APPEND FLUTTER_PLUGIN_LIST
   desktop_drop
+  open_dir_windows
   pasteboard
   screen_retriever_windows
   window_manager

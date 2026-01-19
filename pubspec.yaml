@@ -35,6 +35,7 @@ dependencies:
   pasteboard: ^0.4.0 # 仅用于粘贴，如果不用super_clipboard的话也可以用于简单的复制
   desktop_drop: ^0.7.0 # 处理拖入
   linked_scroll_controller: ^0.2.0
+  open_dir: ^0.0.2+1
 
 
 dev_dependencies:
