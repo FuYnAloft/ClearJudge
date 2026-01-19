@@ -94,17 +94,27 @@ class TestCaseSelectCardBody extends StatelessWidget {
                       ],
                     )
                   : Column(
-                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.folder_zip_outlined,
                           size: 48,
-                          color: colorScheme.outline.withValues(alpha: 0.5),
+                          color: colorScheme.primary.withValues(alpha: 0.5),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         Text(
-                          "No Test Cases",
-                          style: TextStyle(color: colorScheme.outline),
+                          "Click / Drop / Paste to add test cases",
+                          style: TextStyle(
+                            color: colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          "Supports zip files or input/output pairs",
+                          style: TextStyle(
+                            color: colorScheme.outline,
+                            fontSize: 11,
+                          ),
                         ),
                       ],
                     ),
