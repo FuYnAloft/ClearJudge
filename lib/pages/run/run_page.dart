@@ -22,6 +22,9 @@ class _RunPageState extends State<RunPage> {
   // Deck (配置区) 的高度，需要与布局中的高度保持一致
   static const double _deckHeight = 400.0;
 
+  // action bar 进入状态栏的高度
+  static const double _immersionHeight = 8;
+
   @override
   void initState() {
     super.initState();
@@ -38,7 +41,8 @@ class _RunPageState extends State<RunPage> {
   void _onScroll() {
     // 当滚动距离超过 Deck 高度时，Action Bar 正好吸附在安全区下方
     // 此时安全区占位符变为不透明
-    final shouldBeColored = _scrollController.offset >= _deckHeight;
+    final shouldBeColored =
+        _scrollController.offset >= _deckHeight + _immersionHeight;
 
     if (_isSafeAreaColored != shouldBeColored) {
       setState(() {
@@ -65,12 +69,14 @@ class _RunPageState extends State<RunPage> {
           SliverPersistentHeader(
             pinned: true,
             delegate: _SafeAreaHeaderDelegate(
-              height: topPadding,
+              height: topPadding - _immersionHeight,
               color: _isSafeAreaColored
                   ? colorScheme.surface
                   : colorScheme.surface.withValues(alpha: 0),
             ),
           ),
+          // 补充一个高度为 immersionHeight 的空白 Sliver
+          SliverToBoxAdapter(child: SizedBox(height: _immersionHeight)),
 
           // === 2. Top Control Deck (输入与配置区) ===
           // 初始状态下，SliverPersistentHeader 会把这个 Deck 往下推 topPadding 的距离
