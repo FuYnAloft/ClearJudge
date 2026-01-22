@@ -36,6 +36,7 @@ dependencies:
   desktop_drop: ^0.7.0 # 处理拖入
   linked_scroll_controller: ^0.2.0
   open_dir: ^0.0.2+1
+  dio: ^5.9.0
 
 
 dev_dependencies:
@@ -83,5 +84,5 @@ msix_config:
   publisher: CN=8E582795-6D74-4C03-A74B-9D3F3BF602E8
   msix_version: 0.0.1.0
   logo_path: assets/images/icon-cornered.png
-#  capabilities: internetClient
+  capabilities: internetClient
   store: true
