@@ -13,7 +13,7 @@ import 'generated/l10n.dart';
 import 'pages/main_scaffold.dart';
 import 'pages/run/providers/source_provider.dart';
 import 'pages/run/providers/test_cases_provider.dart';
-import 'providers/global_settings_provider.dart';
+import 'providers/runner_profile_provider.dart';
 import 'pages/run/providers/run_config_provider.dart';
 import 'pages/run/providers/judge_execution_provider.dart';
 import 'themes/judge_result_colors.dart';
@@ -80,7 +80,7 @@ void main() async {
   // 初始化 JobManager （全局单例）
   final jobManager = JobManager();
 
-  final globalSettingsProvider = GlobalSettingsProvider();
+  final globalSettingsProvider = RunnerProfileProvider();
   await globalSettingsProvider.loadFromFile();
 
   runApp(

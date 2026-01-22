@@ -1,10 +1,10 @@
 ﻿import 'package:clear_judge/services/job_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:clear_judge/models/runner_defs.dart';
-import '../../../providers/global_settings_provider.dart';
+import '../../../providers/runner_profile_provider.dart';
 
 class RunConfigProvider extends ChangeNotifier {
-  final GlobalSettingsProvider _settingsProvider;
+  final RunnerProfileProvider _settingsProvider;
   final JobManager _jobManager;
 
   // 当前选中的 Profile ID

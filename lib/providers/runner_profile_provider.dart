@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 import 'package:clear_judge/models/runner_defs.dart';
 
-class GlobalSettingsProvider extends ChangeNotifier {
+class RunnerProfileProvider extends ChangeNotifier {
   // 所有的配置档案
   List<RunnerProfile> _profiles = [];
 
   List<RunnerProfile> get profiles => UnmodifiableListView(_profiles);
 
-  GlobalSettingsProvider();
+  RunnerProfileProvider();
 
   void addProfile(RunnerType type, String name, String base) {
     _profiles.add(
@@ -34,6 +34,7 @@ class GlobalSettingsProvider extends ChangeNotifier {
   }
 
   Future<void> loadFromFile([String? filePath]) async {
+    // TODO: 实现真正的从文件加载逻辑
     _profiles = [
       RunnerProfile(
         id: 'python_local_default',
