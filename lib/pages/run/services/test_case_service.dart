@@ -124,4 +124,48 @@ class TestCaseService {
       print("Access denied or error reading dir: $rootPath, error: $e");
     }
   }
+
+  /// 处理文件路径列表，返回所有单文件路径的流（已解压、已扁平化）
+  /// 自动处理：
+  /// - 目录：递归遍历（最大深度2）
+  /// - ZIP文件：解压并返回其中的文件
+  /// - 普通文件：直接返回
+  /// - 跳过隐藏/系统文件
+  static Stream<String> processFilePaths(List<String> paths) async* {
+    for (final path in paths) {
+      if (isHiddenOrSystemFile(path)) continue;
+
+      FileSystemEntityType type;
+      try {
+        type = await FileSystemEntity.type(path);
+      } catch (e) {
+        // 无法访问的路径，跳过
+        continue;
+      }
+
+      // 1. 处理目录：递归遍历
+      if (type == FileSystemEntityType.directory) {
+        yield* walkDirectory(path, maxDepth: 2);
+      }
+      // 2. 处理文件
+      else if (type == FileSystemEntityType.file) {
+        final ext = p.extension(path).toLowerCase();
+
+        // 2.1 ZIP文件：解压后递归处理
+        if (ext == '.zip') {
+          try {
+            final extractedPaths = await extractAndFlattenZip(path);
+            yield* processFilePaths(extractedPaths);
+          } catch (e) {
+            // 解压失败，跳过
+            print('Failed to process zip file: $path, error: $e');
+          }
+        }
+        // 2.2 普通文件：直接返回
+        else {
+          yield path;
+        }
+      }
+    }
+  }
 }

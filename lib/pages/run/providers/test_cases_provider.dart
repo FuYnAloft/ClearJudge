@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:clear_judge/models/test_case.dart';
-import 'package:clear_judge/services/test_case_service.dart';
+import 'package:clear_judge/pages/run/services/test_case_service.dart';
 
 class TestCasesProvider extends ChangeNotifier {
   /// 主数据源：Key 是样例名称 (case1)，Value 是 TestCase 对象
@@ -45,64 +45,20 @@ class TestCasesProvider extends ChangeNotifier {
 
   /// 通用入口：添加一组文件路径
   /// 会自动判断是普通文件还是压缩包，并递归处理目录
-  /// [isTop] 控制是否通知监听者。默认 true，递归调用时传 false。
-  Future<void> addFiles(List<String> paths, {bool isTop = true}) async {
-    if (isTop) {
-      _isLoading = true;
-      notifyListeners(); // 这里触发加载动画
-    }
+  Future<void> addFiles(List<String> paths) async {
+    _isLoading = true;
+    notifyListeners();
 
     try {
-      for (final path in paths) {
-        if (TestCaseService.isHiddenOrSystemFile(path)) continue;
-
-        FileSystemEntityType type;
-        try {
-          type = await FileSystemEntity.type(path);
-        } catch (e) {
-          _unknownFiles.add(path);
-          continue;
-        }
-
-        // 1. 处理目录
-        if (type == FileSystemEntityType.directory) {
-          // 使用生成器遍历，递归调用 addFiles，并不触发 notify
-          await for (final subFilePath in TestCaseService.walkDirectory(
-            path,
-            maxDepth: 2,
-          )) {
-            await addFiles([subFilePath], isTop: false);
-          }
-        }
-        // 2. 处理文件
-        else if (type == FileSystemEntityType.file) {
-          final ext = p.extension(path).toLowerCase();
-
-          if (ext == '.zip') {
-            try {
-              final extractedPaths = await TestCaseService.extractAndFlattenZip(
-                path,
-              );
-              // 递归处理解压后的文件，不触发 notify
-              await addFiles(extractedPaths, isTop: false);
-            } catch (e) {
-              _unknownFiles.add(path);
-            }
-          } else {
-            _processSingleFile(path);
-          }
-        }
+      // 使用 service 层的 processFilePaths 获取所有单文件路径
+      await for (final filePath in TestCaseService.processFilePaths(paths)) {
+        _processSingleFile(filePath);
       }
 
-      // 只有最顶层的调用才刷新 UI
-      if (isTop) {
-        notifyListeners();
-      }
+      notifyListeners();
     } finally {
-      if (isTop) {
-        _isLoading = false;
-        notifyListeners(); // 这里既关闭了动画，也刷新了文件列表
-      }
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -116,11 +72,10 @@ class TestCasesProvider extends ChangeNotifier {
     }
 
     // 查找或新建 TestCase
-    // 如果 map 中已经有这个名字的 case，就取出来修改；没有就新建
     final name = result.name;
     final testCase = _caseMap.putIfAbsent(name, () => TestCase(name: name));
 
-    // 根据类型更新字段（覆盖旧值，实现“input_1.txt 替换 1.in”的效果）
+    // 根据类型更新字段
     if (result.type == TestCaseFileType.input) {
       testCase.inputPath = path;
       testCase.inputFileName = p.basename(path);
