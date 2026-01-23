@@ -180,29 +180,32 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
         children: [
           icon,
           const SizedBox(width: 8),
-          Column(
-            mainAxisAlignment: .center,
-            crossAxisAlignment: .start,
-            children: [
-              if (label != null)
-                Text(
-                  label,
-                  style: textTheme.labelSmall?.copyWith(
-                    fontFamily: 'monospace',
-                    color: colorScheme.outline,
-                    height: 0.75,
+          Expanded(
+            child: Column(
+              mainAxisAlignment: .center,
+              crossAxisAlignment: .start,
+              children: [
+                if (label != null)
+                  Text(
+                    label,
+                    style: textTheme.labelSmall?.copyWith(
+                      fontFamily: 'monospace',
+                      color: colorScheme.outline,
+                      height: 0.75,
+                    ),
+                    overflow: .ellipsis,
                   ),
+                Text(
+                  title,
+                  style: textTheme.titleMedium?.copyWith(
+                    fontFamily: 'monospace',
+                    fontWeight: .w600,
+                  ),
+                  overflow: .ellipsis,
                 ),
-              Text(
-                title,
-                style: textTheme.titleMedium?.copyWith(
-                  fontFamily: 'monospace',
-                  fontWeight: .w600,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const Spacer(),
           if (filePath != null)
             IconButton(
               onPressed: () async {
@@ -245,6 +248,7 @@ class _DiffPageHeaderState extends State<DiffPageHeader> {
                   dialogTitle: 'Save as...',
                   fileName: saveNameSuggestion,
                   bytes: utf8.encode(content),
+                  lockParentWindow: true,
                 );
                 if (outputFile != null) {
                   if (!context.mounted) return;
