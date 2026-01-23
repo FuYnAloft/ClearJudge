@@ -88,10 +88,12 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
 
       // 根据操作类型确定加减号
       String? symbol;
-      if ((opType == .delete || opType == .replace) && isLeft) {
-        symbol = '−'; // 删除行显示 -
-      } else if ((opType == .insert || opType == .replace) && !isLeft) {
-        symbol = '+'; // 添加行显示 +
+      if (lineNum != null) {
+        if ((opType == .delete || opType == .replace) && isLeft) {
+          symbol = '−'; // 删除行显示 -
+        } else if ((opType == .insert || opType == .replace) && !isLeft) {
+          symbol = '+'; // 添加行显示 +
+        }
       }
 
       return Container(
@@ -101,21 +103,27 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
           children: [
             SizedBox(width: 6),
             // 加减号区域（靠左）
-            Text(
-              symbol ?? '',
-              style: widget.textStyle.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.5),
-                fontWeight: FontWeight.bold,
+            if (symbol != null)
+              Text(
+                symbol,
+                style: widget.textStyle.copyWith(
+                  color: colorScheme.onSurface.withValues(alpha: 0.5),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const Spacer(),
             // 行号区域（靠右）
-            Text(
-              isEllipsis ? '...' : (lineNum?.toString() ?? ''),
-              style: widget.textStyle.copyWith(
-                color: colorScheme.onSurface.withValues(alpha: 0.7),
+            Expanded(
+              child: FittedBox(
+                alignment: .centerRight,
+                fit: .scaleDown,
+                child: Text(
+                  isEllipsis ? '...' : (lineNum?.toString() ?? ''),
+                  style: widget.textStyle.copyWith(
+                    color: colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                  maxLines: 1,
+                ),
               ),
-              maxLines: 1,
             ),
             SizedBox(width: 6),
           ],
