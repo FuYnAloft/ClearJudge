@@ -48,69 +48,93 @@ class DiffPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
     final rejectMessage = diffResult?.rejectMessage;
 
     return _escapeHotkeyWrap(
       context,
-      ChangeNotifierProvider(
-        create: (_) => _DiffViewController(),
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text('Diff result on test case # ${testCase.name}'),
-          ),
-          floatingActionButton: Consumer<_DiffViewController>(
-            builder: (context, p, child) {
-              return Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: Row(
-                  mainAxisSize: .min,
-                  children: [
-                    FloatingActionButton(
-                      heroTag: 'fab1',
-                      onPressed: () => p.toggleDiffType(),
-                      tooltip: p.isContextDiff
-                          ? 'Show Full Diff'
-                          : 'Show Context Diff',
-                      child: Icon(
-                        p.isContextDiff
-                            ? Icons.subject_rounded
-                            : Icons.short_text_rounded,
-                        size: 30,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    FloatingActionButton(
-                      heroTag: 'fab2',
-                      onPressed: () => p.nextNarrowLevel(),
-                      tooltip: p.isNarrow ? 'Expand View' : 'Narrow View',
-                      child: Transform.rotate(
-                        angle: pi / 2,
+      MediaQuery(
+        data: media.copyWith(padding: media.padding.copyWith(top: 8)),
+        child: ChangeNotifierProvider(
+          create: (_) => _DiffViewController(),
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text('Diff result on test case # ${testCase.name}'),
+            ),
+            floatingActionButton: Consumer<_DiffViewController>(
+              builder: (context, p, child) {
+                return Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Row(
+                    mainAxisSize: .min,
+                    children: [
+                      FloatingActionButton(
+                        heroTag: 'fab1',
+                        onPressed: () => p.toggleDiffType(),
+                        tooltip: p.isContextDiff
+                            ? 'Show Full Diff'
+                            : 'Show Context Diff',
                         child: Icon(
-                          p.isNarrow
-                              ? Icons.expand_rounded
-                              : Icons.compress_rounded,
+                          p.isContextDiff
+                              ? Icons.subject_rounded
+                              : Icons.short_text_rounded,
                           size: 30,
                         ),
                       ),
+                      const SizedBox(width: 16),
+                      FloatingActionButton(
+                        heroTag: 'fab2',
+                        onPressed: () => p.nextNarrowLevel(),
+                        tooltip: p.isNarrow ? 'Expand View' : 'Narrow View',
+                        child: Transform.rotate(
+                          angle: pi / 2,
+                          child: Icon(
+                            p.isNarrow
+                                ? Icons.expand_rounded
+                                : Icons.compress_rounded,
+                            size: 30,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            body: Center(
+              child: Column(
+                children: [
+                  // header区
+                  DiffPageHeader(testCase: testCase, diffResult: diffResult),
+                  // 错误信息显示区
+                  if (errorMessage != null)
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const .symmetric(
+                            vertical: 30,
+                            horizontal: 10,
+                          ),
+                          child: SelectableText(
+                            errorMessage!,
+                            style: const TextStyle(
+                              color: Colors.red,
+                              fontWeight: .bold,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-              );
-            },
-          ),
-          body: Center(
-            child: Column(
-              children: [
-                // header区
-                DiffPageHeader(testCase: testCase, diffResult: diffResult),
-                // 错误信息显示区
-                if (errorMessage != null)
-                  Flexible(
-                    child: SingleChildScrollView(
+
+                  // diff拒绝信息显示区
+                  if (rejectMessage != null)
+                    Center(
                       child: Padding(
-                        padding: const .symmetric(vertical: 30, horizontal: 10),
-                        child: SelectableText(
-                          errorMessage!,
+                        padding: const .symmetric(vertical: 8),
+                        child: Text(
+                          'Diff was rejected because: ${rejectMessage.message}${(rejectMessage.rejectButSame ? '\n(but contents are the same)' : '')}',
+                          textAlign: .center,
                           style: const TextStyle(
                             color: Colors.red,
                             fontWeight: .bold,
@@ -119,49 +143,32 @@ class DiffPage extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ),
 
-                // diff拒绝信息显示区
-                if (rejectMessage != null)
-                  Center(
-                    child: Padding(
-                      padding: const .symmetric(vertical: 8),
-                      child: Text(
-                        'Diff was rejected because: ${rejectMessage.message}${(rejectMessage.rejectButSame ? '\n(but contents are the same)' : '')}',
-                        textAlign: .center,
-                        style: const TextStyle(
-                          color: Colors.red,
-                          fontWeight: .bold,
-                          fontFamily: 'monospace',
-                        ),
+                  // 差异对比视图
+                  if (diffResult != null)
+                    Expanded(
+                      child: Consumer<_DiffViewController>(
+                        builder: (_, p, _) {
+                          return Row(
+                            children: [
+                              if (p.isNarrow) const Spacer(flex: 1),
+                              Expanded(
+                                flex: p.centerFlex,
+                                child: SideBySideDiffView(
+                                  key: PageStorageKey('diff-view'),
+                                  diffLines: p._isContextDiff
+                                      ? diffResult!.contextDiffs
+                                      : diffResult!.fullDiffs,
+                                ),
+                              ),
+                              if (p.isNarrow) const Spacer(flex: 1),
+                            ],
+                          );
+                        },
                       ),
                     ),
-                  ),
-
-                // 差异对比视图
-                if (diffResult != null)
-                  Expanded(
-                    child: Consumer<_DiffViewController>(
-                      builder: (_, p, _) {
-                        return Row(
-                          children: [
-                            if (p.isNarrow) const Spacer(flex: 1),
-                            Expanded(
-                              flex: p.centerFlex,
-                              child: SideBySideDiffView(
-                                key: PageStorageKey('diff-view'),
-                                diffLines: p._isContextDiff
-                                    ? diffResult!.contextDiffs
-                                    : diffResult!.fullDiffs,
-                              ),
-                            ),
-                            if (p.isNarrow) const Spacer(flex: 1),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
