@@ -37,6 +37,7 @@ dependencies:
   linked_scroll_controller: ^0.2.0
   open_dir: ^0.0.2+1
   dio: ^5.9.0
+  dropdown_search: ^6.0.2
 
 
 dev_dependencies:

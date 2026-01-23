@@ -1,5 +1,6 @@
 ﻿import 'package:clear_judge/widgets/control_card.dart';
 import 'package:clear_judge/widgets/dashed_drop_zone.dart';
+import 'package:clear_judge/widgets/dialogs/bank_import_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:pasteboard/pasteboard.dart';
 import 'package:provider/provider.dart';
@@ -164,42 +165,22 @@ class TestCasesFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Selector<TestCasesProvider, bool>(
-      selector: (_, p) => p.pairedCases.isNotEmpty || p.orphanCases.isNotEmpty,
-      builder: (_, hasCases, _) {
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          color: colorScheme.surfaceContainer,
-          child: Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () =>
-                      context.read<TestCasesProvider>().pickFiles(),
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text("Add"),
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                  ),
-                ),
-              ),
-              if (hasCases) ...[
-                const VerticalDivider(width: 8, indent: 4, endIndent: 4),
-                IconButton(
-                  onPressed: () => context.read<TestCasesProvider>().clear(),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  tooltip: "Clear All",
-                  style: IconButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    foregroundColor: colorScheme.error,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        );
-      },
+    return SizedBox.expand(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: TextButton.icon(
+          // TODO: 换成弹出题库选择dialog
+          onPressed: () {
+            showDialog(
+              context: context,
+              builder: (context) => const BankImportDialog(),
+            );
+          },
+          icon: const Icon(Icons.download_outlined, size: 18),
+          label: const Text("Import from bank"),
+          style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+        ),
+      ),
     );
   }
 }

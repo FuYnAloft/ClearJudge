@@ -13,6 +13,7 @@ import 'generated/l10n.dart';
 import 'pages/main_scaffold.dart';
 import 'pages/run/providers/source_provider.dart';
 import 'pages/run/providers/test_cases_provider.dart';
+import 'providers/bank_config_provider.dart';
 import 'providers/runner_profile_provider.dart';
 import 'pages/run/providers/run_config_provider.dart';
 import 'pages/run/providers/judge_execution_provider.dart';
@@ -80,8 +81,7 @@ void main() async {
   // 初始化 JobManager （全局单例）
   final jobManager = JobManager();
 
-  final globalSettingsProvider = RunnerProfileProvider();
-  await globalSettingsProvider.loadFromFile();
+  final globalSettingsProvider = RunnerProfileProvider()..loadFromFile();
 
   runApp(
     MultiProvider(
@@ -100,6 +100,9 @@ void main() async {
           create: (_) => JudgeExecutionProvider(jobManager),
         ),
         ChangeNotifierProvider(create: (_) => ThemeModeController(.system)),
+        ChangeNotifierProvider(
+          create: (_) => BankConfigProvider()..loadFromFile(),
+        ),
       ],
       child: const MyApp(),
     ),
