@@ -9,23 +9,32 @@ import 'package:provider/provider.dart';
 
 import 'widgets/diff_page_header.dart';
 
-class _CompactProvider extends ChangeNotifier {
-  int _compactLevel = 0;
-  _CompactProvider();
-  bool get isCompact => _compactLevel > 0;
-  int get centerFlex => switch (_compactLevel) {
+class _DiffViewController extends ChangeNotifier {
+  // 控制DiffView宽度
+  int _narrowLevel = 0;
+  _DiffViewController();
+  bool get isNarrow => _narrowLevel > 0;
+  int get centerFlex => switch (_narrowLevel) {
     0 => 1,
     1 => 2,
     2 => 6,
     _ => 1,
   };
-  void nextLevel() {
-    _compactLevel = (_compactLevel + 1) % 3;
+  void nextNarrowLevel() {
+    _narrowLevel = (_narrowLevel + 1) % 3;
+    notifyListeners();
+  }
+
+  // 控制是否显示上下文差异
+  bool _isContextDiff = false;
+  bool get isContextDiff => _isContextDiff;
+  void toggleDiffType() {
+    _isContextDiff = !_isContextDiff;
     notifyListeners();
   }
 }
 
-class DiffPage extends StatefulWidget {
+class DiffPage extends StatelessWidget {
   final TestCase testCase;
   final DiffResult? diffResult;
   final String? errorMessage;
@@ -38,38 +47,53 @@ class DiffPage extends StatefulWidget {
   });
 
   @override
-  State<DiffPage> createState() => _DiffPageState();
-}
-
-class _DiffPageState extends State<DiffPage> {
-  bool isContextDiff = false;
-  int contextLines = 3;
-
-  @override
   Widget build(BuildContext context) {
-    final testCase = widget.testCase;
-    final diffResult = widget.diffResult;
-    final rejectMessage = widget.diffResult?.rejectMessage;
+    final rejectMessage = diffResult?.rejectMessage;
 
     return _escapeHotkeyWrap(
+      context,
       ChangeNotifierProvider(
-        create: (_) => _CompactProvider(),
+        create: (_) => _DiffViewController(),
         child: Scaffold(
           appBar: AppBar(
             title: Text('Diff result on test case # ${testCase.name}'),
           ),
-          floatingActionButton: Consumer<_CompactProvider>(
-            builder: (context, provider, child) {
-              return FloatingActionButton(
-                onPressed: () => context.read<_CompactProvider>().nextLevel(),
-                child: Transform.rotate(
-                  angle: pi / 2,
-                  child: Icon(
-                    provider.isCompact
-                        ? Icons.expand_rounded
-                        : Icons.compress_rounded,
-                    size: 30,
-                  ),
+          floatingActionButton: Consumer<_DiffViewController>(
+            builder: (context, p, child) {
+              return Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Row(
+                  mainAxisSize: .min,
+                  children: [
+                    FloatingActionButton(
+                      heroTag: 'fab1',
+                      onPressed: () => p.toggleDiffType(),
+                      tooltip: p.isContextDiff
+                          ? 'Show Full Diff'
+                          : 'Show Context Diff',
+                      child: Icon(
+                        p.isContextDiff
+                            ? Icons.subject_rounded
+                            : Icons.short_text_rounded,
+                        size: 30,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    FloatingActionButton(
+                      heroTag: 'fab2',
+                      onPressed: () => p.nextNarrowLevel(),
+                      tooltip: p.isNarrow ? 'Expand View' : 'Narrow View',
+                      child: Transform.rotate(
+                        angle: pi / 2,
+                        child: Icon(
+                          p.isNarrow
+                              ? Icons.expand_rounded
+                              : Icons.compress_rounded,
+                          size: 30,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               );
             },
@@ -80,13 +104,13 @@ class _DiffPageState extends State<DiffPage> {
                 // header区
                 DiffPageHeader(testCase: testCase, diffResult: diffResult),
                 // 错误信息显示区
-                if (widget.errorMessage != null)
+                if (errorMessage != null)
                   Flexible(
                     child: SingleChildScrollView(
                       child: Padding(
                         padding: const .symmetric(vertical: 30, horizontal: 10),
                         child: SelectableText(
-                          widget.errorMessage!,
+                          errorMessage!,
                           style: const TextStyle(
                             color: Colors.red,
                             fontWeight: .bold,
@@ -117,20 +141,20 @@ class _DiffPageState extends State<DiffPage> {
                 // 差异对比视图
                 if (diffResult != null)
                   Expanded(
-                    child: Consumer<_CompactProvider>(
-                      builder: (_, provider, _) {
+                    child: Consumer<_DiffViewController>(
+                      builder: (_, p, _) {
                         return Row(
                           children: [
-                            if (provider.isCompact) const Spacer(flex: 1),
+                            if (p.isNarrow) const Spacer(flex: 1),
                             Expanded(
-                              flex: provider.centerFlex,
+                              flex: p.centerFlex,
                               child: SideBySideDiffView(
-                                diffLines: isContextDiff
-                                    ? diffResult.contextDiffs
-                                    : diffResult.fullDiffs,
+                                diffLines: p._isContextDiff
+                                    ? diffResult!.contextDiffs
+                                    : diffResult!.fullDiffs,
                               ),
                             ),
-                            if (provider.isCompact) const Spacer(flex: 1),
+                            if (p.isNarrow) const Spacer(flex: 1),
                           ],
                         );
                       },
@@ -144,7 +168,7 @@ class _DiffPageState extends State<DiffPage> {
     );
   }
 
-  Widget _escapeHotkeyWrap(Widget content) {
+  Widget _escapeHotkeyWrap(BuildContext context, Widget content) {
     return Shortcuts(
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.escape): _PopIntent(),
