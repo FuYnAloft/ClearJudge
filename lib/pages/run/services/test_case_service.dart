@@ -1,4 +1,5 @@
 ﻿import 'dart:io';
+import 'dart:typed_data';
 import 'package:equatable/equatable.dart';
 import 'package:path/path.dart' as p;
 import 'package:archive/archive_io.dart';
@@ -49,11 +50,24 @@ class TestCaseService {
   /// 解压 ZIP 并扁平化所有文件到临时目录
   /// 返回所有解压出来的文件的绝对路径列表
   static Future<List<String>> extractAndFlattenZip(String zipPath) async {
+    try {
+      final bytes = await File(zipPath).readAsBytes();
+      return await extractAndFlattenZipFromBytes(bytes);
+    } catch (e) {
+      print('Error reading zip file: $e');
+      throw Exception("Failed to read zip file: $e");
+    }
+  }
+
+  /// 从 Uint8List 字节数组解压 ZIP 并扁平化所有文件到临时目录
+  /// 返回所有解压出来的文件的绝对路径列表
+  static Future<List<String>> extractAndFlattenZipFromBytes(
+    Uint8List bytes,
+  ) async {
     final extractedFiles = <String>[];
 
     try {
-      // 1. 读取 Zip
-      final bytes = await File(zipPath).readAsBytes();
+      // 1. 解码 Zip
       final archive = ZipDecoder().decodeBytes(bytes);
 
       // 2. 准备临时目录
@@ -80,9 +94,8 @@ class TestCaseService {
         extractedFiles.add(outPath);
       }
     } catch (e) {
-      print('Error unzipping file: $e');
-      // 如果解压失败，可以抛出异常让 Provider 处理，或者返回空列表
-      throw Exception("Failed to unzip: $e");
+      print('Error unzipping bytes: $e');
+      throw Exception("Failed to unzip from bytes: $e");
     }
 
     return extractedFiles;

@@ -116,4 +116,30 @@ class TestCasesProvider extends ChangeNotifier {
     _unknownFiles.clear();
     notifyListeners();
   }
+
+  /// 添加 Uint8List 格式的压缩包
+  /// 会自动解压并处理其中的测试用例文件
+  Future<void> addZipBytes(Uint8List zipBytes) async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      // 解压压缩包
+      final extractedPaths =
+          await TestCaseService.extractAndFlattenZipFromBytes(zipBytes);
+
+      // 处理解压后的文件
+      for (final filePath in extractedPaths) {
+        _processSingleFile(filePath);
+      }
+
+      notifyListeners();
+    } catch (e) {
+      print('Failed to process zip bytes: $e');
+      rethrow;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
 }
