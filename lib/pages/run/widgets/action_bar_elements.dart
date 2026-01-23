@@ -79,8 +79,13 @@ class SummaryText extends StatelessWidget {
             color: colorScheme.secondary,
             fontWeight: FontWeight.bold,
           ),
+          overflow: .ellipsis,
         ),
-        Text(detail, style: Theme.of(context).textTheme.labelMedium),
+        Text(
+          detail,
+          style: Theme.of(context).textTheme.labelMedium,
+          overflow: .ellipsis,
+        ),
       ],
     );
   }

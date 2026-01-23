@@ -191,8 +191,7 @@ class _ActionBarDelegate extends SliverPersistentHeaderDelegate {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               child: Row(
                 children: [
-                  SummaryText(),
-                  const Spacer(),
+                  Expanded(child: SummaryText()),
                   ClearButton(),
                   const SizedBox(width: 12),
                   RunButton(),
