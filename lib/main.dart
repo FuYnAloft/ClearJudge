@@ -99,7 +99,7 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => JudgeExecutionProvider(jobManager),
         ),
-        ChangeNotifierProvider(create: (_) => ThemeModeController(.system)),
+        ChangeNotifierProvider(create: (_) => ThemeModeController(.light)),
         ChangeNotifierProvider(
           create: (_) => BankConfigProvider()..loadFromFile(),
         ),
