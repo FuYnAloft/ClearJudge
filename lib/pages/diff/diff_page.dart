@@ -149,6 +149,7 @@ class DiffPage extends StatelessWidget {
                             Expanded(
                               flex: p.centerFlex,
                               child: SideBySideDiffView(
+                                key: PageStorageKey('diff-view'),
                                 diffLines: p._isContextDiff
                                     ? diffResult!.contextDiffs
                                     : diffResult!.fullDiffs,
