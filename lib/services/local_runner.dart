@@ -2,13 +2,15 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:clear_judge/models/run_result.dart';
+import 'package:clear_judge/models/runner_defs.dart';
 import 'package:clear_judge/utils/cache_manager.dart';
 import 'package:clear_judge/utils/log.dart';
+import 'package:path/path.dart' as p;
 import 'package:process_run/src/shell_utils.dart';
 import 'package:uuid/uuid.dart';
-import 'package:clear_judge/models/runner_defs.dart';
-import 'package:path/path.dart' as p;
+
 import 'code_runner.dart';
 
 /// 运行外部命令，并设置超时及流处理的辅助函数
@@ -32,12 +34,35 @@ Future<RunResult> executeCommandWithInput(
   // 调用注册回调，将进程传递给调用者
   onRegister?.call(process);
 
-  // 1. 塞入数据并关闭 stdin
-  // 注意：如果 input 非常大，建议使用 addStream 并在之前捕获错误，这里简化处理
-  process.stdin.add(input);
-  await process.stdin.close();
+  // 立即记录开始时间（在进程启动后）
+  final startTime = DateTime.now();
 
-  // 2. 异步捕获 stdout 和 stderr
+  // 设置超时保护
+  final effectiveTimeout = timeout ?? const Duration(minutes: 5);
+  Timer? timeoutTimer;
+  bool timedOut = false;
+
+  if (timeout != null) {
+    timeoutTimer = Timer(effectiveTimeout, () {
+      timedOut = true;
+      unawaited(killProcessTree(process));
+    });
+  }
+
+  // 异步写入 stdin（不阻塞主流程）
+  unawaited(
+    Future(() async {
+      try {
+        process.stdin.add(input);
+        await process.stdin.close();
+      } catch (e) {
+        // 如果进程已经退出，写入可能会失败，这是正常的
+        Log.d('Failed to write to stdin: $e');
+      }
+    }),
+  );
+
+  // 异步捕获 stdout 和 stderr
   final Future<Uint8List> stdoutFuture = process.stdout
       .fold<List<int>>(
         <int>[],
@@ -51,7 +76,7 @@ Future<RunResult> executeCommandWithInput(
       )
       .then((bytes) => Uint8List.fromList(bytes));
 
-  // 3. 整合所有等待任务
+  // 整合所有等待任务
   final allFutures = Future.wait([
     stdoutFuture,
     stderrFuture,
@@ -59,21 +84,22 @@ Future<RunResult> executeCommandWithInput(
   ]);
 
   try {
-    // 记录开始时间
-    final startTime = DateTime.now();
+    // 等待所有 Future 完成
+    final List<dynamic> results = await allFutures;
 
-    // 使用 timeout() 设置超时限制
-    // 注意：这里的 timeout 是针对整个执行过程的
-    final List<dynamic> results = await allFutures.timeout(
-      timeout ?? const Duration(minutes: 5),
-      onTimeout: () {
-        // 超时时，尝试杀死进程树
-        unawaited(killProcessTree(process));
-        throw TimeoutException(
-          'Command execution timed out after ${(timeout ?? const Duration(minutes: 5)).inSeconds} seconds.',
-        );
-      },
-    );
+    // 取消超时 Timer
+    timeoutTimer?.cancel();
+
+    // 检查是否超时
+    if (timedOut) {
+      return RunResult(
+        .timeout,
+        137,
+        Uint8List(0),
+        Uint8List(0),
+        timeUsed: effectiveTimeout,
+      );
+    }
 
     final Uint8List stdout = results[0] as Uint8List;
     final Uint8List stderr = results[1] as Uint8List;
@@ -86,16 +112,21 @@ Future<RunResult> executeCommandWithInput(
       stderr,
       timeUsed: DateTime.now().difference(startTime),
     );
-  } on TimeoutException catch (_) {
-    // 返回超时状态
-    return RunResult(
-      .timeout,
-      137,
-      Uint8List(0),
-      Uint8List(0),
-      timeUsed: timeout,
-    );
   } catch (e) {
+    // 取消超时 Timer
+    timeoutTimer?.cancel();
+
+    // 检查是否是因为超时导致的异常
+    if (timedOut) {
+      return RunResult(
+        .timeout,
+        137,
+        Uint8List(0),
+        Uint8List(0),
+        timeUsed: effectiveTimeout,
+      );
+    }
+
     // 其他未捕获异常
     return RunResult(
       .internalError,
