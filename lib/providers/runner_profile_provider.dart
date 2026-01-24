@@ -1,8 +1,7 @@
 ﻿import 'dart:collection';
-import 'dart:io' show Platform;
+import 'package:clear_judge/models/runner_defs.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
-import 'package:clear_judge/models/runner_defs.dart';
 
 class RunnerProfileProvider extends ChangeNotifier {
   // 所有的配置档案
@@ -41,31 +40,22 @@ class RunnerProfileProvider extends ChangeNotifier {
         name: 'Python',
         type: .local,
         base: 'python',
-        staticConfig: {'args_string': r'"$Source$" $Extra$'},
+        staticConfig: {'command_string': r'python "$Source$" $Extra$'},
       ),
       RunnerProfile(
         id: 'executable',
         name: 'Executable File',
         type: .local,
-        base: r'$Source$',
-        staticConfig: {'args_string': r'$Extra$'},
+        base: 'executable',
+        staticConfig: {'command_string': r'"$Source$" $Extra$'},
       ),
-      if (Platform.isWindows)
-        RunnerProfile(
-          id: 'shell_command_cmd',
-          name: 'cmd (Shell command)',
-          type: .local,
-          base: 'cmd',
-          staticConfig: {'args_string': r"/c $Extra$"},
-        ),
-      if (Platform.isLinux || Platform.isMacOS)
-        RunnerProfile(
-          id: 'shell_command_bash',
-          name: 'bash (Shell command)',
-          type: .local,
-          base: 'bash',
-          staticConfig: {'args_string': r"-c '$Extra$'"},
-        ),
+      RunnerProfile(
+        id: 'shell_command',
+        name: 'Shell Command',
+        type: .local,
+        base: 'shell',
+        staticConfig: {'command_string': r'$Extra$'},
+      ),
     ];
     notifyListeners();
   }

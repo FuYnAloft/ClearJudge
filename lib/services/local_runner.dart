@@ -166,7 +166,7 @@ class LocalRunner extends CodeRunner {
 
   @override
   Future<bool> checkBaseAvailable(String base) async {
-    return true; // TODO: 实际检查命令是否存在
+    return true; // base现在只是一个标志，所以总是返回可以
   }
 
   @override
@@ -174,8 +174,8 @@ class LocalRunner extends CodeRunner {
     // 本地运行器的字段是硬编码的
     return [
       .new(
-        key: 'args_string',
-        label: 'Args',
+        key: 'command_string',
+        label: 'Command',
         type: .text,
         scope: .settings,
         defaultValue: '',
@@ -251,10 +251,9 @@ class LocalRunner extends CodeRunner {
     // 提取参数
     final String source = request.source;
     final String inputPath = request.inputPath;
-    final executable = request.base;
     final String batchId = request.batchId;
-    final String argumentsString = (request.config['args_string'] is String)
-        ? request.config['args_string'] as String
+    final String commandString = (request.config['command_string'] is String)
+        ? request.config['command_string'] as String
         : '';
     final int timeLimitMs = (request.config['time_limit'] is int)
         ? request.config['time_limit'] as int
@@ -285,28 +284,37 @@ class LocalRunner extends CodeRunner {
 
     try {
       // 进行宏替换并拆分参数
-      final replacedExecutable = macroReplace(executable, source);
-      final replacesedArgs = macroReplace(
-        argumentsString,
+      final replacesedCommand = macroReplace(
+        commandString,
         source,
         extraArgs,
         batchId,
       );
-      final argList = shellSplit(replacesedArgs);
+      final commandList = shellSplit(replacesedCommand);
       final workingDirectory = p.join(
         CacheManager.cachePath,
         'local_runner_workdir',
-        'case_${_uuid.v4()}',
+        runId,
       );
 
-      Log.d('$replacedExecutable\n$argList');
+      Log.d('$commandList');
 
       await Directory(workingDirectory).create(recursive: true);
 
+      if (commandList.isEmpty) {
+        yield RunResult(
+          .internalError,
+          -1,
+          Uint8List(0),
+          utf8.encode('No command provided to execute.'),
+        );
+        return;
+      }
+
       // 3. 调用已有的 executeCommandWithInput，使用 onRegister 回调注册进程
       final finalResult = await executeCommandWithInput(
-        replacedExecutable,
-        argList,
+        commandList.first,
+        commandList.sublist(1),
         inputBytes,
         timeout: timeLimit,
         workingDirectory: workingDirectory,
@@ -328,15 +336,8 @@ class LocalRunner extends CodeRunner {
         );
         return;
       }
-
-      // 执行完成后从映射表中移除
-      _runningProcesses.remove(runId);
-
       yield finalResult;
     } catch (e) {
-      // 确保从映射表中移除
-      _runningProcesses.remove(runId);
-
       // 发生异常时发出 internalError 并结束流
       yield RunResult(
         .internalError,
@@ -345,6 +346,9 @@ class LocalRunner extends CodeRunner {
         utf8.encode(e.toString()),
       );
       return;
+    } finally {
+      // 确保从映射表中移除
+      _runningProcesses.remove(runId);
     }
   }
 
