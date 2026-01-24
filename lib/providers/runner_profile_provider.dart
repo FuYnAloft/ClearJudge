@@ -1,4 +1,5 @@
 ﻿import 'dart:collection';
+
 import 'package:clear_judge/models/runner_defs.dart';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
@@ -40,21 +41,27 @@ class RunnerProfileProvider extends ChangeNotifier {
         name: 'Python',
         type: .local,
         base: 'python',
-        staticConfig: {'command_string': r'python "$Source$" $Extra$'},
+        staticConfig: {
+          'command_string': r'python "$Source$" $Extra$',
+          'run_in_shell': false,
+        },
       ),
       RunnerProfile(
         id: 'executable',
         name: 'Executable File',
         type: .local,
         base: 'executable',
-        staticConfig: {'command_string': r'"$Source$" $Extra$'},
+        staticConfig: {
+          'command_string': r'"$Source$" $Extra$',
+          'run_in_shell': false,
+        },
       ),
       RunnerProfile(
         id: 'shell_command',
         name: 'Shell Command',
         type: .local,
         base: 'shell',
-        staticConfig: {'command_string': r'$Extra$'},
+        staticConfig: {'command_string': r'$Extra$', 'run_in_shell': true},
       ),
     ];
     notifyListeners();

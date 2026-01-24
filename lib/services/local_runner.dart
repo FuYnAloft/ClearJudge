@@ -18,14 +18,15 @@ Future<RunResult> executeCommandWithInput(
   String executable,
   List<String> arguments,
   Uint8List input, {
+  bool runInShell = false,
   Duration? timeout,
   String? workingDirectory,
-  void Function(Process? process)? onRegister, // 新增：进程注册回调
+  void Function(Process? process)? onRegister, // 进程注册回调
 }) async {
   final Process process = await Process.start(
     executable,
     arguments,
-    runInShell: true,
+    runInShell: runInShell,
     workingDirectory: (workingDirectory != null && workingDirectory.isNotEmpty)
         ? workingDirectory
         : null,
@@ -212,6 +213,13 @@ class LocalRunner extends CodeRunner {
         defaultValue: '',
       ),
       .new(
+        key: 'run_in_shell',
+        label: 'Run in Shell',
+        type: .bool,
+        scope: .settings,
+        defaultValue: false,
+      ),
+      .new(
         key: 'time_limit',
         label: 'Time Limit (ms)',
         type: .number,
@@ -224,7 +232,7 @@ class LocalRunner extends CodeRunner {
         label: 'Extra Arguments',
         hint: switch (base) {
           'python' || 'python3' => 'python不需要这个😋',
-          'cmd' || 'bash' => '需要执行的命令',
+          'shell' => '需要执行的命令',
           _ => r'额外参数，可以在 $Extra$ 宏中使用',
         },
         type: .text,
@@ -286,6 +294,9 @@ class LocalRunner extends CodeRunner {
     final String commandString = (request.config['command_string'] is String)
         ? request.config['command_string'] as String
         : '';
+    final bool runInShell = (request.config['run_in_shell'] is bool)
+        ? request.config['run_in_shell'] as bool
+        : false;
     final int timeLimitMs = (request.config['time_limit'] is int)
         ? request.config['time_limit'] as int
         : 1000;
@@ -347,6 +358,7 @@ class LocalRunner extends CodeRunner {
         commandList.first,
         commandList.sublist(1),
         inputBytes,
+        runInShell: runInShell,
         timeout: timeLimit,
         workingDirectory: workingDirectory,
         onRegister: (process) {
