@@ -1,4 +1,10 @@
-﻿/// 运行器类型
+﻿import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'runner_defs.freezed.dart';
+part 'runner_defs.g.dart';
+
+/// 运行器类型
+@JsonEnum()
 enum RunnerType { local, remote }
 
 /// 字段出现的位置
@@ -56,40 +62,17 @@ class RunnerField {
       };
 }
 
-/// 运行器配置档案（存储在磁盘上的“预设”），会被[GlobalProfileProvider]持有。
-class RunnerProfile {
-  final String id;
-  String name;
-  final RunnerType type;
+/// 运行器配置档案（存储在磁盘上的"预设"），会被[GlobalProfileProvider]持有。
+@freezed
+sealed class RunnerProfile with _$RunnerProfile {
+  const factory RunnerProfile({
+    required String id,
+    required String base,
+    required String name,
+    required RunnerType type,
+    @Default({}) Map<String, dynamic> staticConfig,
+  }) = _RunnerProfile;
 
-  // "base" 含义取决于类型：
-  // Local -> 可执行文件路径/命令 (如 "g++")
-  // Remote -> API Base URL (如 "https://judge.api.com")
-  String base;
-
-  // 存储在设置页填写的“静态配置”
-  Map<String, dynamic> staticConfig;
-
-  RunnerProfile({
-    required this.id,
-    required this.name,
-    required this.type,
-    required this.base,
-    this.staticConfig = const {},
-  });
-
-  // 用于深拷贝修改
-  RunnerProfile copyWith({
-    String? name,
-    String? base,
-    Map<String, dynamic>? staticConfig,
-  }) {
-    return RunnerProfile(
-      id: id,
-      name: name ?? this.name,
-      type: type,
-      base: base ?? this.base,
-      staticConfig: staticConfig ?? this.staticConfig,
-    );
-  }
+  factory RunnerProfile.fromJson(Map<String, dynamic> json) =>
+      _$RunnerProfileFromJson(json);
 }

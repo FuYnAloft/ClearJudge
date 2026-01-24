@@ -22,8 +22,7 @@ class BankConfigProvider extends ChangeNotifier {
   void updateConfig(String id, String name, String url) {
     final index = _configs.indexWhere((c) => c.id == id);
     if (index != -1) {
-      _configs[index].name = name;
-      _configs[index].url = url;
+      _configs[index] = _configs[index].copyWith(name: name, url: url);
       notifyListeners();
     }
   }

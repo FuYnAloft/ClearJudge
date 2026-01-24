@@ -1,12 +1,20 @@
-﻿import 'package:uuid/uuid.dart';
+﻿import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:uuid/uuid.dart';
+
+part 'bank_defs.freezed.dart';
+part 'bank_defs.g.dart';
 
 /// 题库服务器配置
-class BankConfig {
-  final String id;
-  String name;
-  String url;
+@freezed
+sealed class BankConfig with _$BankConfig {
+  const factory BankConfig({
+    required String id,
+    required String name,
+    required String url,
+  }) = _BankConfig;
 
-  BankConfig({required this.id, required this.name, required this.url});
+  factory BankConfig.fromJson(Map<String, dynamic> json) =>
+      _$BankConfigFromJson(json);
 
   // 方便创建一个空的默认配置
   factory BankConfig.create({String name = 'New Bank', String url = ''}) {
