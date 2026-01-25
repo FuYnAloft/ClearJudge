@@ -23,6 +23,8 @@ import 'themes/judge_result_colors.dart';
 import 'utils/cache_manager.dart';
 import 'widgets/custom_error_widget.dart';
 
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized(); // 确保 Flutter 绑定已初始化
 
@@ -139,6 +141,7 @@ class MyApp extends StatelessWidget {
     return Selector<ThemeModeController, ThemeMode>(
       selector: (_, p) => p.mode,
       builder: (_, mode, _) => MaterialApp(
+        navigatorKey: navigatorKey,
         localizationsDelegates: [
           S.delegate,
           GlobalMaterialLocalizations.delegate,
@@ -167,6 +170,7 @@ class MyApp extends StatelessWidget {
         builder: (context, child) {
           child = botToastBuilder(context, child);
           child = AppShell(navigator: child);
+          child = _globalEscapeHotkeyWrap(child);
           return child;
         },
         navigatorObservers: [BotToastNavigatorObserver()],
@@ -175,4 +179,28 @@ class MyApp extends StatelessWidget {
       ),
     );
   }
+}
+
+Widget _globalEscapeHotkeyWrap(Widget content) {
+  return Shortcuts(
+    shortcuts: const {SingleActivator(LogicalKeyboardKey.escape): _PopIntent()},
+    child: Actions(
+      actions: {
+        _PopIntent: CallbackAction<_PopIntent>(
+          onInvoke: (intent) {
+            final navigator = navigatorKey.currentState;
+            if (navigator != null && navigator.canPop()) {
+              navigator.pop();
+            }
+            return null;
+          },
+        ),
+      },
+      child: content,
+    ),
+  );
+}
+
+class _PopIntent extends Intent {
+  const _PopIntent();
 }
