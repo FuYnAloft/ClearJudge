@@ -20,18 +20,12 @@ class BankConfigProvider extends ChangeNotifier with ConfigPersistenceMixin {
 
   @override
   void loads(dynamic jsonData) {
-    if (jsonData is! Map<String, dynamic>) {
+    if (jsonData is! List<Map<String, dynamic>>) {
       throw FormatException('Invalid JSON format for bank config');
     }
+    final configsList = jsonData;
 
-    final configsList = jsonData['configs'] as List<dynamic>?;
-    if (configsList == null) {
-      throw FormatException('Missing configs field');
-    }
-
-    _configs = configsList
-        .map((item) => BankConfig.fromJson(item as Map<String, dynamic>))
-        .toList();
+    _configs = configsList.map((item) => BankConfig.fromJson(item)).toList();
   }
 
   @override
