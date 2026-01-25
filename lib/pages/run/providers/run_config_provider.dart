@@ -1,6 +1,7 @@
-﻿import 'package:clear_judge/services/job_manager.dart';
+﻿import 'package:clear_judge/models/runner_defs.dart';
+import 'package:clear_judge/services/job_manager.dart';
 import 'package:flutter/material.dart';
-import 'package:clear_judge/models/runner_defs.dart';
+
 import '../../../providers/runner_profile_provider.dart';
 
 class RunConfigProvider extends ChangeNotifier {
@@ -25,6 +26,35 @@ class RunConfigProvider extends ChangeNotifier {
     if (_settingsProvider.profiles.isNotEmpty) {
       selectProfile(_settingsProvider.profiles.first.id);
     }
+  }
+
+  // 当RunnerProfileProvider更新配置的时候触发
+  void updateDependency(RunnerProfileProvider newSettings) {
+    final profiles = newSettings.profiles;
+
+    // 情况 1: 没有任何配置
+    if (profiles.isEmpty) {
+      if (_selectedProfileId != null) {
+        _selectedProfileId = null;
+        _currentFields = [];
+        _dynamicValues.clear();
+        notifyListeners();
+      }
+      return;
+    }
+
+    // 情况 2: 当前有选中，但检查该 ID 是否还在新的列表里
+    if (_selectedProfileId != null) {
+      bool exists = profiles.any((p) => p.id == _selectedProfileId);
+      if (exists) {
+        // ID 依然有效，不做任何处理
+        return;
+      }
+    }
+
+    // 情况 3: _selectedProfileId 为 null，或者原本的 ID 在新列表里找不到了
+    // 自动选中第一个
+    selectProfile(profiles.first.id);
   }
 
   List<RunnerProfile> get availableProfiles => _settingsProvider.profiles;

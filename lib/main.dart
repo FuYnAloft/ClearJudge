@@ -11,15 +11,15 @@ import 'package:window_manager/window_manager.dart';
 import 'app_shell.dart';
 import 'generated/l10n.dart';
 import 'pages/main_scaffold.dart';
+import 'pages/run/providers/judge_execution_provider.dart';
+import 'pages/run/providers/run_config_provider.dart';
 import 'pages/run/providers/source_provider.dart';
 import 'pages/run/providers/test_cases_provider.dart';
 import 'providers/bank_config_provider.dart';
 import 'providers/runner_profile_provider.dart';
-import 'pages/run/providers/run_config_provider.dart';
-import 'pages/run/providers/judge_execution_provider.dart';
+import 'services/job_manager.dart';
 import 'themes/judge_result_colors.dart';
 import 'utils/cache_manager.dart';
-import 'services/job_manager.dart';
 import 'widgets/custom_error_widget.dart';
 
 void main() async {
@@ -81,8 +81,6 @@ void main() async {
   // 初始化 JobManager （全局单例）
   final jobManager = JobManager();
 
-  final globalSettingsProvider = RunnerProfileProvider()..loadFromFile();
-
   runApp(
     MultiProvider(
       providers: [
@@ -92,10 +90,21 @@ void main() async {
         // 2. 全局状态管理
         ChangeNotifierProvider(create: (_) => SourceProvider()),
         ChangeNotifierProvider(create: (_) => TestCasesProvider()),
-        ChangeNotifierProvider.value(value: globalSettingsProvider),
         ChangeNotifierProvider(
-          create: (_) => RunConfigProvider(globalSettingsProvider, jobManager),
+          create: (_) => RunnerProfileProvider()..loadFromFile(),
         ),
+
+        // 创建依赖关系，当 settings 更新时可以触发 runConfig 的更新
+        ChangeNotifierProxyProvider<RunnerProfileProvider, RunConfigProvider>(
+          create: (context) => RunConfigProvider(
+            Provider.of<RunnerProfileProvider>(context, listen: false),
+            Provider.of<JobManager>(context, listen: false),
+          ),
+          update: (context, settings, runConfig) {
+            return runConfig!..updateDependency(settings);
+          },
+        ),
+
         ChangeNotifierProvider(
           create: (_) => JudgeExecutionProvider(jobManager),
         ),
