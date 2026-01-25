@@ -57,7 +57,7 @@ class DiffPage extends StatelessWidget {
     final rejectMessage = diffResult?.rejectMessage;
 
     return MediaQuery(
-      data: media.copyWith(padding: media.padding.copyWith(top: 8)),
+      data: media.copyWith(padding: media.padding.copyWith(top: 24)),
       child: ChangeNotifierProvider(
         create: (_) => _DiffViewController(),
         child: Scaffold(
@@ -70,6 +70,7 @@ class DiffPage extends StatelessWidget {
                 padding: const EdgeInsets.all(8.0),
                 child: Row(
                   mainAxisSize: .min,
+                  spacing: 16.0,
                   children: [
                     FloatingActionButton(
                       heroTag: 'fab1',
@@ -84,7 +85,6 @@ class DiffPage extends StatelessWidget {
                         size: 30,
                       ),
                     ),
-                    const SizedBox(width: 16),
                     FloatingActionButton(
                       heroTag: 'fab2',
                       onPressed: () => p.nextNarrowLevel(),

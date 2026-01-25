@@ -55,13 +55,13 @@ class _SideBySideDiffViewState extends State<SideBySideDiffView> {
   Color? _getBackgroundColor(OperationType type, bool isLeft) {
     switch (type) {
       case OperationType.delete:
-        return isLeft ? Colors.red.withValues(alpha: 0.2) : null;
+        return isLeft ? Colors.green.withValues(alpha: 0.2) : null;
       case OperationType.insert:
-        return isLeft ? null : Colors.green.withValues(alpha: 0.2);
+        return isLeft ? null : Colors.red.withValues(alpha: 0.2);
       case OperationType.replace:
         return isLeft
-            ? Colors.red.withValues(alpha: 0.2)
-            : Colors.green.withValues(alpha: 0.2);
+            ? Colors.green.withValues(alpha: 0.2)
+            : Colors.red.withValues(alpha: 0.2);
       case OperationType.equal:
         return null;
     }
