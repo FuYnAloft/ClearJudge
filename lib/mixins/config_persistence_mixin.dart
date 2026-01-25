@@ -1,7 +1,8 @@
 ﻿import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+import 'package:bot_toast/bot_toast.dart';
+import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 Directory? appDoc;
@@ -25,23 +26,8 @@ mixin ConfigPersistenceMixin on ChangeNotifier {
     final path = filePath ?? await getDefaultSavePath();
     final isDefaultPath = filePath == null;
     try {
-      final file = File(path);
-
-      // 检查文件是否存在
-      if (!await file.exists()) {
-        if (isDefaultPath) {
-          // 只有在使用默认路径且文件不存在时才静默加载默认配置
-          loadDefaultConfig(false);
-          notifyListeners();
-          await saveToFile();
-          return;
-        } else {
-          // 指定路径不存在时抛出异常
-          throw FileSystemException('File not found', path);
-        }
-      }
-
       // 读取并解析文件
+      final file = File(path);
       final content = await file.readAsString();
       final jsonData = jsonDecode(content);
 
@@ -49,17 +35,30 @@ mixin ConfigPersistenceMixin on ChangeNotifier {
       loads(jsonData);
       notifyListeners();
     } catch (e) {
-      if (isDefaultPath && e is FileSystemException) {
-        // 默认路径且文件不存在的情况已在上面处理
-        rethrow;
-      } else if (isDefaultPath && (e is FormatException || e is TypeError)) {
-        // 默认路径但配置损坏
-        loadDefaultConfig(true);
-        await saveToFile();
-        notifyListeners();
-      } else {
-        // 其他所有错误情况都重新抛出
-        rethrow;
+      switch (e) {
+        case FileSystemException():
+          if (isDefaultPath) {
+            // 使用默认路径且读取失败：静默加载默认配置
+            loadDefaultConfig(false);
+            notifyListeners();
+            await saveToFile();
+            return;
+          } else {
+            _showError(
+              'Failed to read config file: $configName',
+              '${e.osError}, path = $path',
+            );
+          }
+        case FormatException():
+          _showError(
+            'Invalid config format: $configName',
+            '${e.message}, path = $path',
+          );
+        default:
+          _showError(
+            'Unknown error on loading config: $configName',
+            '$e, path = $path',
+          );
       }
     }
   }
@@ -78,7 +77,33 @@ mixin ConfigPersistenceMixin on ChangeNotifier {
       final content = _encoder.convert(jsonData);
       await file.writeAsString(content);
     } catch (e) {
-      rethrow;
+      switch (e) {
+        case FileSystemException():
+          _showError(
+            'Failed to write config file: $configName',
+            '${e.osError}, path = $path',
+          );
+        default:
+          _showError(
+            'Unknown error on saving config: $configName',
+            '$e, path = $path',
+          );
+      }
     }
+  }
+
+  static void _showError(String? title, String? subtitle) {
+    BotToast.showSimpleNotification(
+      title: title ?? 'Error',
+      subTitle: subtitle,
+      hideCloseButton: false,
+
+      backgroundColor: Colors.red,
+      titleStyle: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+      subTitleStyle: TextStyle(color: Colors.white),
+      closeIcon: Icon(Icons.close, color: Colors.white),
+
+      duration: Duration(seconds: 10),
+    );
   }
 }
