@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:bot_toast/bot_toast.dart';
 import 'package:clear_judge/providers/theme_mode_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -134,6 +135,7 @@ class MyApp extends StatelessWidget {
       brightness: .dark,
     );
 
+    final botToastBuilder = BotToastInit();
     return Selector<ThemeModeController, ThemeMode>(
       selector: (_, p) => p.mode,
       builder: (_, mode, _) => MaterialApp(
@@ -163,8 +165,11 @@ class MyApp extends StatelessWidget {
         themeMode: mode,
         // 核心架构：使用 builder 在 Navigator 外层包裹 Shell
         builder: (context, child) {
-          return AppShell(navigator: child!);
+          child = botToastBuilder(context, child);
+          child = AppShell(navigator: child);
+          return child;
         },
+        navigatorObservers: [BotToastNavigatorObserver()],
         // 这里的 home 实际上是 Navigator 栈底的页面
         home: const MainScaffold(),
       ),
