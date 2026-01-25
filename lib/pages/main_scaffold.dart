@@ -1,8 +1,10 @@
-﻿import 'package:clear_judge/widgets/theme_mode_toggle_button.dart';
+﻿import 'package:clear_judge/pages/setting_page.dart';
+import 'package:clear_judge/widgets/theme_mode_toggle_button.dart';
 import 'package:flutter/material.dart';
-import 'run/run_page.dart';
-import 'bank_page.dart';
+
 import '../navigation/nav_config.dart';
+import 'bank_page.dart';
+import 'run/run_page.dart';
 
 class MainScaffold extends StatefulWidget {
   const MainScaffold({super.key});
@@ -12,15 +14,14 @@ class MainScaffold extends StatefulWidget {
 }
 
 class _MainScaffoldState extends State<MainScaffold> {
-  var selectedIndex = 0;
+  static const pages = [RunPage(), BankPage()];
+  int selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    Widget page = switch (selectedIndex) {
-      0 => const RunPage(),
-      1 => const BankPage(),
-      _ => const Center(child: Text('404')),
-    };
+    final Widget page = selectedIndex < pages.length
+        ? pages[selectedIndex]
+        : Center(child: Text('404'));
     final borderRadius = 24.0;
     final isDesktopLayout = MediaQuery.of(context).size.width > 600;
     return Scaffold(
@@ -76,6 +77,20 @@ class _MainScaffoldState extends State<MainScaffold> {
                           selectedIndex = value;
                         });
                       },
+                      trailing: Padding(
+                        padding: const .only(bottom: 12),
+                        child: _BottomRailActionItem(
+                          icon: Icons.settings,
+                          label: '题库',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext context) =>
+                                  const SettingPage(),
+                            ),
+                          ),
+                        ),
+                      ),
+                      trailingAtBottom: true,
                       labelType: .all,
                       useIndicator: true,
                       groupAlignment: -0.3,
@@ -104,6 +119,60 @@ class _MainScaffoldState extends State<MainScaffold> {
             return page;
           }
         },
+      ),
+    );
+  }
+}
+
+class _BottomRailActionItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _BottomRailActionItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    // 获取当前主题，以便样式能与 NavigationRail 保持一致
+    final theme = Theme.of(context);
+    final navigationRailTheme = theme.navigationRailTheme;
+
+    // 使用主题中为“未选中”项定义的颜色和样式
+    final Color iconColor =
+        navigationRailTheme.unselectedIconTheme?.color ??
+        theme.colorScheme.onSurface;
+    final TextStyle labelTextStyle =
+        navigationRailTheme.unselectedLabelTextStyle ??
+        theme.textTheme.bodySmall!;
+
+    // 整个 Widget 的垂直布局
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // 这个 ClipRRect 和 InkWell 的组合用于创建胶囊状的点击效果
+          ClipRRect(
+            borderRadius: const BorderRadius.all(Radius.circular(16)), // 胶囊半径
+            child: InkWell(
+              onTap: onTap,
+              customBorder: const StadiumBorder(), // 将水波纹限制为胶囊形状
+              child: Container(
+                width: 56, // 模拟 NavigationRailDestination 指示器的默认宽度
+                height: 32, // 模拟 NavigationRailDestination 指示器的默认高度
+                alignment: Alignment.center,
+                child: Icon(icon, color: iconColor),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(label, style: labelTextStyle),
+        ],
       ),
     );
   }
