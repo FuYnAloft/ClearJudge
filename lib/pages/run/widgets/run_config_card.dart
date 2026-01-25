@@ -28,26 +28,39 @@ class ConcurrencySlider extends StatelessWidget {
       (p) => p.concurrencyLimit,
     );
 
-    return Row(
-      children: [
-        const SizedBox(width: 16),
-        const Icon(Icons.speed_rounded, size: 16),
-        Text(" CONCURRENCY", style: Theme.of(context).textTheme.labelMedium),
-        Expanded(
-          child: Slider(
-            value: concurrency.toDouble(),
-            min: 1,
-            max: 16,
-            divisions: 15,
-            label: "$concurrency",
-            onChanged: (value) {
-              context.read<RunConfigProvider>().updateConcurrencyLimit(
-                value.toInt(),
-              );
-            },
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const .symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          const Icon(Icons.speed_rounded, size: 16),
+          Text(" CONCURRENCY", style: textTheme.labelMedium),
+          Expanded(
+            child: Slider(
+              value: concurrency.toDouble(),
+              min: 1,
+              max: 16,
+              divisions: 15,
+              label: "$concurrency",
+              onChanged: (value) {
+                context.read<RunConfigProvider>().updateConcurrencyLimit(
+                  value.toInt(),
+                );
+              },
+            ),
           ),
-        ),
-      ],
+          SizedBox(
+            width: 18,
+            child: Align(
+              alignment: .centerRight,
+              child: Text(
+                concurrency.toString(),
+                style: textTheme.labelLarge?.copyWith(fontWeight: .bold),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
