@@ -19,14 +19,13 @@ class RunnerProfileProvider extends ChangeNotifier with ConfigPersistenceMixin {
 
   @override
   void loads(dynamic jsonData) {
-    if (jsonData is! List<Map<String, dynamic>>) {
-      throw FormatException('Invalid JSON format for runner profiles');
+    if (jsonData is! List<dynamic>) {
+      throw FormatException(
+        'Invalid JSON format for runner profiles: Not a list.',
+      );
     }
-    final profilesList = jsonData;
 
-    _profiles = profilesList
-        .map((item) => RunnerProfile.fromJson(item))
-        .toList();
+    _profiles = jsonData.map((item) => RunnerProfile.fromJson(item)).toList();
   }
 
   @override

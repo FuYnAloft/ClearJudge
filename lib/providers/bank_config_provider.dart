@@ -20,8 +20,8 @@ class BankConfigProvider extends ChangeNotifier with ConfigPersistenceMixin {
 
   @override
   void loads(dynamic jsonData) {
-    if (jsonData is! List<Map<String, dynamic>>) {
-      throw FormatException('Invalid JSON format for bank config');
+    if (jsonData is! List<dynamic>) {
+      throw FormatException('Invalid JSON format for bank config: Not a list.');
     }
     final configsList = jsonData;
 
@@ -30,7 +30,7 @@ class BankConfigProvider extends ChangeNotifier with ConfigPersistenceMixin {
 
   @override
   dynamic dumps() {
-    return {'configs': _configs.map((config) => config.toJson()).toList()};
+    return _configs.map((config) => config.toJson()).toList();
   }
 
   @override
