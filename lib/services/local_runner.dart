@@ -13,128 +13,129 @@ import 'package:uuid/uuid.dart';
 
 import 'code_runner.dart';
 
-/// 运行外部命令，并设置超时及流处理的辅助函数
 Future<RunResult> executeCommandWithInput(
   String executable,
   List<String> arguments,
   Uint8List input, {
   bool runInShell = false,
-  Duration? timeout,
+  Duration? timeout, // 传 null 则默认 5 分钟
   String? workingDirectory,
-  void Function(Process? process)? onRegister, // 进程注册回调
+  void Function(Process? process)? onRegister,
 }) async {
-  final Process process = await Process.start(
-    executable,
-    arguments,
-    runInShell: runInShell,
-    workingDirectory: (workingDirectory != null && workingDirectory.isNotEmpty)
-        ? workingDirectory
-        : null,
-  );
-
-  // 调用注册回调，将进程传递给调用者
-  onRegister?.call(process);
-
-  // 立即记录开始时间（在进程启动后）
-  final startTime = DateTime.now();
-
-  // 设置超时保护
-  final effectiveTimeout = timeout ?? const Duration(minutes: 5);
+  final Stopwatch stopwatch = Stopwatch();
+  Process? process;
   Timer? timeoutTimer;
-  bool timedOut = false;
 
-  if (timeout != null) {
-    timeoutTimer = Timer(effectiveTimeout, () {
-      timedOut = true;
-      unawaited(killProcessTree(process));
-    });
-  }
-
-  // 异步写入 stdin（不阻塞主流程）
-  unawaited(
-    Future(() async {
-      try {
-        process.stdin.add(input);
-        await process.stdin.close();
-      } catch (e) {
-        // 如果进程已经退出，写入可能会失败，这是正常的
-        Log.d('Failed to write to stdin: $e');
-      }
-    }),
-  );
-
-  // 异步捕获 stdout 和 stderr
-  final Future<Uint8List> stdoutFuture = process.stdout
-      .fold<List<int>>(
-        <int>[],
-        (previous, element) => previous..addAll(element),
-      )
-      .then((bytes) => Uint8List.fromList(bytes));
-  final Future<Uint8List> stderrFuture = process.stderr
-      .fold<List<int>>(
-        <int>[],
-        (previous, element) => previous..addAll(element),
-      )
-      .then((bytes) => Uint8List.fromList(bytes));
-
-  // 整合所有等待任务
-  final allFutures = Future.wait([
-    stdoutFuture,
-    stderrFuture,
-    process.exitCode,
-  ]);
+  // 这里的 Completer 用于处理“超时”与“正常退出”的竞态
+  final Completer<int?> exitCodeCompleter = Completer<int?>();
 
   try {
-    // 等待所有 Future 完成
-    final List<dynamic> results = await allFutures;
+    // 1. 启动进程
+    process = await Process.start(
+      executable,
+      arguments,
+      runInShell: runInShell,
+      workingDirectory:
+          (workingDirectory != null && workingDirectory.isNotEmpty)
+          ? workingDirectory
+          : null,
+    );
 
-    // 取消超时 Timer
-    timeoutTimer?.cancel();
+    // 注册回调
+    onRegister?.call(process);
 
-    // 检查是否超时
-    if (timedOut) {
+    // 2. 预先绑定 stdout/stderr (使用 BytesBuilder 优化内存与性能)
+    // 注意：这里只建立流的监听，不 await，最后再取结果
+    final stdoutFuture = process.stdout
+        .fold<BytesBuilder>(BytesBuilder(), (b, d) => b..add(d))
+        .then((b) => b.takeBytes());
+
+    final stderrFuture = process.stderr
+        .fold<BytesBuilder>(BytesBuilder(), (b, d) => b..add(d))
+        .then((b) => b.takeBytes());
+
+    // 3. 处理输入与开始计时
+    // 逻辑：写入内存 -> 启动计时 -> 强制刷入系统管道 -> 异步关闭
+    try {
+      process.stdin.add(input);
+
+      // === 计时开始 ===
+      stopwatch.start();
+
+      // 异步处理 Flush 和 Close，不 await
+      process.stdin
+          .flush()
+          .then((_) => process?.stdin.close())
+          .catchError((_) {});
+    } catch (e) {
+      // 如果进程启动瞬间就挂了，写入可能会失败，这里吞掉异常继续获取 exitCode
+      Log.d('Write to stdin failed: $e');
+    }
+
+    // 4. 设置超时保护
+    // 修复 Bug：现在如果 timeout 为 null，effectiveTimeout 会生效并启动 Timer
+    final effectiveTimeout = timeout ?? const Duration(minutes: 5);
+
+    timeoutTimer = Timer(effectiveTimeout, () {
+      if (!exitCodeCompleter.isCompleted) {
+        exitCodeCompleter.complete(null); // null 标记超时
+        killProcessTree(process!); // 确保杀进程，假设你有这个工具函数
+      }
+    });
+
+    // 5. 监听进程退出
+    process.exitCode.then((code) {
+      if (!exitCodeCompleter.isCompleted) {
+        exitCodeCompleter.complete(code);
+      }
+    });
+
+    // 6. 等待结果（正常退出 或 超时）
+    final int? exitCode = await exitCodeCompleter.future;
+
+    // === 计时停止 ===
+    stopwatch.stop();
+
+    // 7. 处理不同的退出情况
+    if (exitCode == null) {
+      // 超时情况
       return RunResult(
         .timeout,
-        137,
+        137, // 137 通常是 kill -9 的状态码
         Uint8List(0),
         Uint8List(0),
         timeUsed: effectiveTimeout,
       );
     }
 
-    final Uint8List stdout = results[0] as Uint8List;
-    final Uint8List stderr = results[1] as Uint8List;
-    final int exitCode = results[2] as int;
+    // 正常退出，安全地获取输出流
+    final Uint8List stdout = await stdoutFuture;
+    final Uint8List stderr = await stderrFuture;
 
     return RunResult(
       exitCode == 0 ? .success : .failed,
       exitCode,
       stdout,
       stderr,
-      timeUsed: DateTime.now().difference(startTime),
+      timeUsed: stopwatch.elapsed,
     );
-  } catch (e) {
-    // 取消超时 Timer
-    timeoutTimer?.cancel();
+  } catch (e, _) {
+    // 8. 捕获所有未预料的异常（包括 Process.start 失败）
+    // 比如：可执行文件不存在、没有执行权限等
+    stopwatch.stop(); // 停止计时
 
-    // 检查是否是因为超时导致的异常
-    if (timedOut) {
-      return RunResult(
-        .timeout,
-        137,
-        Uint8List(0),
-        Uint8List(0),
-        timeUsed: effectiveTimeout,
-      );
-    }
+    onRegister?.call(null); // 注册 null，标明不是被取消了
 
-    // 其他未捕获异常
     return RunResult(
       .internalError,
       -1,
       Uint8List(0),
-      utf8.encode(e.toString()),
+      utf8.encode('Internal Error: $e'),
+      timeUsed: stopwatch.elapsed, // 即使出错也返回已消耗的时间
     );
+  } finally {
+    // 9. 清理资源
+    timeoutTimer?.cancel();
   }
 }
 
@@ -194,7 +195,7 @@ class LocalRunner extends CodeRunner {
   static const Uuid _uuid = Uuid();
 
   // 跟踪所有正在运行的进程
-  final Map<String, Process> _runningProcesses = {};
+  final Map<String, Process?> _runningProcesses = {};
 
   @override
   Future<bool> checkBaseAvailable(String base) async {
@@ -361,9 +362,9 @@ class LocalRunner extends CodeRunner {
         runInShell: runInShell,
         timeout: timeLimit,
         workingDirectory: workingDirectory,
-        onRegister: (process) {
+        onRegister: (Process? process) {
+          _runningProcesses[runId] = process;
           if (process != null) {
-            _runningProcesses[runId] = process;
             Log.d('Registered process with ID: $runId, PID: ${process.pid}');
           }
         },
@@ -398,18 +399,17 @@ class LocalRunner extends CodeRunner {
   @override
   Future<void> cancelAll() async {
     // 创建进程列表的副本，避免在迭代时修改
-    final processesToKill = Map<String, Process>.from(_runningProcesses);
+    final processesToKill = Map<String, Process?>.from(_runningProcesses);
 
     // 清空映射表
     _runningProcesses.clear();
 
     // 杀死所有正在运行的进程
-    for (final entry in processesToKill.entries) {
-      try {
-        await killProcessTree(entry.value);
-      } catch (e) {
-        Log.e('Error killing process ${entry.key}: $e');
-      }
+    for (final MapEntry(:key, value: process) in processesToKill.entries) {
+      if (process == null) continue; // 跳过 null 进程
+      killProcessTree(
+        process,
+      ).onError((e, _) => Log.e('Error killing process $key: $e'));
     }
 
     Log.i(
