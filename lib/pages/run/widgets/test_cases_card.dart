@@ -1,4 +1,5 @@
-﻿import 'package:clear_judge/widgets/control_card.dart';
+﻿import 'package:clear_judge/generated/l10n.dart';
+import 'package:clear_judge/widgets/control_card.dart';
 import 'package:clear_judge/widgets/dashed_drop_zone.dart';
 import 'package:clear_judge/widgets/dialogs/bank_import_dialog.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +20,7 @@ class TestCasesCard extends StatelessWidget {
           provider.unknownFiles.isNotEmpty,
     );
     return ControlCard(
-      title: 'Test Data',
+      title: S.of(context).cardCasesTitle,
       icon: Icons.folder_zip_outlined,
       actions: [
         // 选择文件
@@ -27,7 +28,7 @@ class TestCasesCard extends StatelessWidget {
           onPressed: () {
             context.read<TestCasesProvider>().pickFiles();
           },
-          tooltip: "Select Test Case Files",
+          tooltip: S.of(context).tipCasesSelect,
           icon: const Icon(Icons.file_open_outlined, size: 18),
         ),
         // 粘贴
@@ -37,7 +38,7 @@ class TestCasesCard extends StatelessWidget {
             if (!context.mounted) return;
             await context.read<TestCasesProvider>().addFiles(files);
           },
-          tooltip: "Paste from Clipboard (files or zip)",
+          tooltip: S.of(context).tipCasesPaste,
           icon: const Icon(Icons.content_paste_go, size: 18),
         ),
         // 清空
@@ -46,7 +47,7 @@ class TestCasesCard extends StatelessWidget {
             onPressed: () => context.read<TestCasesProvider>().clear(),
             icon: const Icon(Icons.delete_outlined, size: 20),
             color: Theme.of(context).colorScheme.error,
-            tooltip: "Clear All",
+            tooltip: S.of(context).tipClearAll,
           ),
       ],
       footer: TestCasesFooter(),
@@ -97,7 +98,7 @@ class TestCaseSelectCardBody extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          "Pairs Ready",
+                          S.of(context).labelCasesPaired(pairedCount),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: colorScheme.onSurface,
@@ -107,7 +108,7 @@ class TestCaseSelectCardBody extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(top: 8.0),
                             child: Text(
-                              "$orphanCount orphans unmatched",
+                              S.of(context).labelCasesUnmatched(orphanCount),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: colorScheme.error,
@@ -118,7 +119,7 @@ class TestCaseSelectCardBody extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(top: 4.0),
                             child: Text(
-                              "$unknownCount unknown files",
+                              S.of(context).labelCasesUnknown(unknownCount),
                               style: TextStyle(
                                 fontSize: 11,
                                 color: colorScheme.outline,
@@ -137,14 +138,14 @@ class TestCaseSelectCardBody extends StatelessWidget {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          "Click / Drop / Paste to add test cases",
+                          S.of(context).labelCasesAddCenter,
                           style: TextStyle(
                             color: colorScheme.primary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
-                          "Supports zip files or input/output pairs",
+                          S.of(context).labelCasesSupports,
                           style: TextStyle(
                             color: colorScheme.outline,
                             fontSize: 11,
@@ -177,7 +178,7 @@ class TestCasesFooter extends StatelessWidget {
             );
           },
           icon: const Icon(Icons.download_outlined, size: 18),
-          label: const Text("Import from bank"),
+          label: Text(S.of(context).btnCasesDownload),
           style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
         ),
       ),

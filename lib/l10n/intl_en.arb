@@ -1,4 +1,85 @@
 {
-  "run": "Run",
-  "bank": "Bank"
+  "pageRunTitle": "Run",
+  "pageBankTitle": "Bank",
+  "pageSettingTitle": "Setting",
+  "labelConcurrency": "CONCURRENCY",
+  "cardRunnerTitle": "Runner Config",
+  "cardCasesTitle": "Test Data",
+  "tipCasesSelect": "Select Test Case Files",
+  "tipCasesPaste": "Paste from Clipboard (files or zip)",
+  "tipClearAll": "Clear All",
+  "labelCasesPaired": "{count, plural, one{Pair} other{Pairs}} Ready",
+  "@labelCasesPaired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelCasesUnmatched": "{count, plural, one{1 orphan} other{{count} orphans}} unmatched",
+  "@labelCasesUnmatched": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelCasesUnknown": "{count, plural, one{1 unknown file} other{{count} unknown files}}",
+  "@labelCasesUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelCasesAddCenter": "Click / Drop / Paste to add test cases",
+  "labelCasesSupports": "Supports zip files or input/output pairs",
+  "btnCasesDownload": "Import from bank",
+  "cardSourceTitle": "Source Code",
+  "tipSourceSelect": "Select Source File",
+  "tipSourcePaste": "Paste from Clipboard (file or text)",
+  "tipSourceClear": "Clear Source",
+  "labelSourceAddCenter": "Click / Drop / Paste to select source",
+  "labelSourceSupports": "Supports .cpp, .py, .java, etc.",
+  "tipSourceRename": "Rename source file (does not affect the original file)",
+  "summaryJudging": "Judging in progress",
+  "summaryJudgingDetail": "{finished} / {total} cases finished",
+  "@summaryJudgingDetail": {
+    "placeholders": {
+      "finished": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryNotReady": "Not ready to judge",
+  "summaryNotReadyNoSourceDetail": "No source code",
+  "summaryNotReadyNoConfigDetail": "No runner profile selected",
+  "summaryNotReadyNoCasesDetail": "No test cases loaded",
+  "summaryCompleted": "Judgment completed",
+  "summaryCompletedDetail": "Accepted: {accepted} / {total}",
+  "@summaryCompletedDetail": {
+    "placeholders": {
+      "accepted": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryReady": "Ready to judge",
+  "summaryReadyDetail": "{count} Test Cases loaded",
+  "@summaryReadyDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "btnRunJudge": "RUN JUDGE",
+  "btnStopJudge": "STOP JUDGE",
+  "btnClear": "CLEAR"
 }

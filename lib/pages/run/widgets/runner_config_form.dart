@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+﻿import 'package:clear_judge/models/runner_defs.dart';
 import 'package:clear_judge/pages/run/providers/run_config_provider.dart';
-import 'package:clear_judge/models/runner_defs.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import 'field_setter_widget.dart';
 
 class RunnerConfigForm extends StatelessWidget {
@@ -44,7 +45,7 @@ class _ProfileSelector extends StatelessWidget {
             contentPadding: .symmetric(vertical: 12),
             prefixIcon: Padding(
               padding: .directional(start: 12, end: 10),
-              child: Icon(Icons.handyman_outlined),
+              child: Icon(Icons.directions_run_rounded),
             ),
             suffixIcon: Padding(
               padding: EdgeInsets.only(right: 12.0), // 这里控制倒三角离右边缘的距离

@@ -1,4 +1,5 @@
-﻿import 'package:clear_judge/widgets/control_card.dart';
+﻿import 'package:clear_judge/generated/l10n.dart';
+import 'package:clear_judge/widgets/control_card.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +12,7 @@ class RunConfigCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ControlCard(
-      title: 'Runner Config',
+      title: S.of(context).cardRunnerTitle,
       icon: Icons.tune,
       footer: ConcurrencySlider(),
       child: RunnerConfigForm(),
@@ -33,8 +34,21 @@ class ConcurrencySlider extends StatelessWidget {
       padding: const .symmetric(horizontal: 16),
       child: Row(
         children: [
-          const Icon(Icons.speed_rounded, size: 16),
-          Text(" CONCURRENCY", style: textTheme.labelMedium),
+          Transform.translate(
+            offset: Offset(0, -1),
+            child: const Icon(Icons.speed_rounded, size: 16),
+          ),
+          const SizedBox(width: 8),
+          Transform.translate(
+            offset: Offset(0, -1.25),
+            child: Text(
+              S.of(context).labelConcurrency,
+              style: textTheme.labelMedium?.copyWith(
+                fontWeight: .bold,
+                fontSize: 13,
+              ),
+            ),
+          ),
           Expanded(
             child: Slider(
               value: concurrency.toDouble(),

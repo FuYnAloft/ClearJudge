@@ -2,6 +2,7 @@
 import 'package:clear_judge/widgets/theme_mode_toggle_button.dart';
 import 'package:flutter/material.dart';
 
+import '../generated/l10n.dart';
 import '../navigation/nav_config.dart';
 import 'bank_page.dart';
 import 'run/run_page.dart';
@@ -81,7 +82,7 @@ class _MainScaffoldState extends State<MainScaffold> {
                         padding: const .only(bottom: 12),
                         child: _BottomRailActionItem(
                           icon: Icons.settings,
-                          label: '题库',
+                          label: S.of(context).pageSettingTitle,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (BuildContext context) =>

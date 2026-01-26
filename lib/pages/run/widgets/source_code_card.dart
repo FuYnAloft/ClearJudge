@@ -1,5 +1,6 @@
 ﻿import 'dart:io' show FileSystemEntity;
 
+import 'package:clear_judge/generated/l10n.dart';
 import 'package:clear_judge/widgets/control_card.dart';
 import 'package:clear_judge/widgets/dashed_drop_zone.dart';
 import 'package:clear_judge/widgets/dialogs/rename_dialog.dart';
@@ -18,7 +19,7 @@ class SourceCodeCard extends StatelessWidget {
       (provider) => provider.hasContent,
     );
     return ControlCard(
-      title: 'Source Code',
+      title: S.of(context).cardSourceTitle,
       icon: Icons.code,
       actions: [
         // 选择文件
@@ -26,7 +27,7 @@ class SourceCodeCard extends StatelessWidget {
           onPressed: () {
             context.read<SourceProvider>().pickFile();
           },
-          tooltip: "Select Source File",
+          tooltip: S.of(context).tipSourceSelect,
           icon: const Icon(Icons.file_open_outlined, size: 18),
         ),
         // 粘贴
@@ -54,8 +55,7 @@ class SourceCodeCard extends StatelessWidget {
               context.read<SourceProvider>().setRawCode(text);
             }
           },
-          tooltip: "Paste from Clipboard (file or text)",
-
+          tooltip: S.of(context).tipSourcePaste,
           icon: const Icon(Icons.content_paste_go, size: 18),
         ),
         // 清空
@@ -65,7 +65,7 @@ class SourceCodeCard extends StatelessWidget {
             icon: const Icon(Icons.delete_outlined, size: 20),
             // 稍微大一点，因为delete图标本身比较小
             color: Theme.of(context).colorScheme.error,
-            tooltip: "Clear Source",
+            tooltip: S.of(context).tipSourceClear,
           ),
       ],
       footer: hasContent ? SourceRenameFooter() : null,
@@ -118,14 +118,14 @@ class SourceCodeCardBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    "Click / Drop / Paste to select source",
+                    S.of(context).labelSourceAddCenter,
                     style: TextStyle(
                       color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
-                    "Supports .cpp, .py, .java, etc.",
+                    S.of(context).labelSourceSupports,
                     style: TextStyle(color: colorScheme.outline, fontSize: 11),
                   ),
                 ],
@@ -192,7 +192,7 @@ class SourceRenameFooter extends StatelessWidget {
       child: Align(
         alignment: .centerRight,
         child: Tooltip(
-          message: 'Rename source file (does not affect the original file)',
+          message: S.of(context).tipSourceRename,
           child: InkWell(
             borderRadius: .all(.circular(10)),
             hoverColor: colorScheme.surface.withValues(alpha: 0.15),

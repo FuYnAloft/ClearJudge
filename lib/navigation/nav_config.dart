@@ -15,8 +15,8 @@ const List<NavEntry> navEntriesConst = [
 ];
 
 // helper functions (must be top-level const-compatible wrappers)
-String _runLabel(BuildContext context) => S.of(context).run;
-String _bankLabel(BuildContext context) => S.of(context).bank;
+String _runLabel(BuildContext context) => S.of(context).pageRunTitle;
+String _bankLabel(BuildContext context) => S.of(context).pageBankTitle;
 
 // 导出一个方便使用的 getter（可以直接使用 navEntriesConst）
 List<NavEntry> get navEntries => navEntriesConst;

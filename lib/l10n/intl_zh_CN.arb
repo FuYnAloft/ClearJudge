@@ -1,4 +1,85 @@
 ﻿{
-  "run": "运行",
-  "bank": "题库"
+  "pageRunTitle": "运行",
+  "pageBankTitle": "题库",
+  "pageSettingTitle": "设置",
+  "labelConcurrency": "并发量",
+  "cardRunnerTitle": "运行器配置",
+  "cardCasesTitle": "测试数据",
+  "tipCasesSelect": "选择测试用例文件",
+  "tipCasesPaste": "从剪贴板粘贴（文件或 zip）",
+  "tipClearAll": "清空全部",
+  "labelCasesPaired": "{count} 对已就绪",
+  "@labelCasesPaired": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelCasesUnmatched": "{count} 个孤立文件未匹配",
+  "@labelCasesUnmatched": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelCasesUnknown": "{count} 个未知文件",
+  "@labelCasesUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "labelCasesAddCenter": "点击 / 拖拽 / 粘贴以添加测试用例",
+  "labelCasesSupports": "支持 zip 文件或输入/输出对",
+  "btnCasesDownload": "从在线题库导入",
+  "cardSourceTitle": "源代码",
+  "tipSourceSelect": "选择源代码文件",
+  "tipSourcePaste": "从剪贴板粘贴（文件或文本）",
+  "tipSourceClear": "清除源代码",
+  "labelSourceAddCenter": "点击 / 拖拽 / 粘贴以选择源代码",
+  "labelSourceSupports": "支持 .cpp .py .java 等",
+  "tipSourceRename": "重命名源代码（不会影响原文件）",
+  "summaryJudging": "正在评测中",
+  "summaryJudgingDetail": "{finished} / {total} 个用例已完成",
+  "@summaryJudgingDetail": {
+    "placeholders": {
+      "finished": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryNotReady": "未准备好评测",
+  "summaryNotReadyNoSourceDetail": "未选择源代码",
+  "summaryNotReadyNoConfigDetail": "未选择运行器配置",
+  "summaryNotReadyNoCasesDetail": "未加载测试用例",
+  "summaryCompleted": "评测已完成",
+  "summaryCompletedDetail": "Accepted: {accepted} / {total}",
+  "@summaryCompletedDetail": {
+    "placeholders": {
+      "accepted": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryReady": "测评准备就绪",
+  "summaryReadyDetail": "已加载 {count} 个测试用例",
+  "@summaryReadyDetail": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "btnRunJudge": "开始评测",
+  "btnStopJudge": "停止评测",
+  "btnClear": "清空"
 }

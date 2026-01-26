@@ -1,5 +1,6 @@
 ﻿import 'dart:async';
 
+import 'package:clear_judge/generated/l10n.dart';
 import 'package:clear_judge/themes/judge_result_colors.dart';
 import 'package:clear_judge/widgets/multi_segment_progress.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ class SummaryText extends StatelessWidget {
   const SummaryText({super.key});
 
   (String hint, String detail) getSummary(BuildContext context) {
+    final s = S.of(context);
     final isRunning = context.select<JudgeExecutionProvider, bool>(
       (p) => p.isRunning,
     );
@@ -25,26 +27,26 @@ class SummaryText extends StatelessWidget {
       final total = context.select<JudgeExecutionProvider, int>(
         (p) => p.casesCount,
       );
-      return ('Judging in progress', '$finished / $total cases finished');
+      return (s.summaryJudging, s.summaryJudgingDetail(finished, total));
     }
 
     final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
     if (!sourceOk) {
-      return ('Not ready to judge', 'No source code');
+      return (s.summaryNotReady, s.summaryNotReadyNoSourceDetail);
     }
 
     final configOk = context.select<RunConfigProvider, bool>(
       (p) => p.selectedProfile != null,
     );
     if (!configOk) {
-      return ('Not ready to judge', 'No runner profile selected');
+      return (s.summaryNotReady, s.summaryNotReadyNoConfigDetail);
     }
 
     final casesOk = context.select<TestCasesProvider, bool>(
       (p) => p.pairedCases.isNotEmpty,
     );
     if (!casesOk) {
-      return ('Not ready to judge', 'No test cases loaded');
+      return (s.summaryNotReady, s.summaryNotReadyNoCasesDetail);
     }
 
     final isFinished = context.select<JudgeExecutionProvider, bool>(
@@ -56,13 +58,13 @@ class SummaryText extends StatelessWidget {
       );
       final accepted = summary.ac;
       final total = summary.total;
-      return ('Judgment completed', 'Accepted: $accepted / $total');
+      return (s.summaryCompleted, s.summaryCompletedDetail(accepted, total));
     }
 
     final casesPaired = context.select<TestCasesProvider, int>(
       (p) => p.pairedCases.length,
     );
-    return ('Ready to judge', '$casesPaired Test Cases loaded');
+    return (s.summaryReady, s.summaryReadyDetail(casesPaired));
   }
 
   @override
@@ -75,7 +77,7 @@ class SummaryText extends StatelessWidget {
       children: [
         Text(
           hint,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
             color: colorScheme.secondary,
             fontWeight: FontWeight.bold,
           ),
@@ -83,7 +85,7 @@ class SummaryText extends StatelessWidget {
         ),
         Text(
           detail,
-          style: Theme.of(context).textTheme.labelMedium,
+          style: Theme.of(context).textTheme.labelLarge,
           overflow: .ellipsis,
         ),
       ],
@@ -97,6 +99,7 @@ class RunButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     // 获取每个provider的准备状态
     final sourceOk = context.select<SourceProvider, bool>((p) => p.hasContent);
     final casesOk = context.select<TestCasesProvider, bool>(
@@ -126,7 +129,7 @@ class RunButton extends StatelessWidget {
             }
           : null,
       icon: Icon(isRunning ? Icons.stop_rounded : Icons.play_arrow_rounded),
-      label: Text(isRunning ? "STOP JUDGE" : "RUN JUDGE"),
+      label: Text(isRunning ? s.btnStopJudge : s.btnRunJudge),
     );
   }
 }
@@ -137,6 +140,7 @@ class ClearButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final canClear = context.select<JudgeExecutionProvider, bool>(
       (p) => p.items.isNotEmpty && !p.isRunning,
     );
@@ -146,7 +150,7 @@ class ClearButton extends StatelessWidget {
           context.read<JudgeExecutionProvider>().clear();
         },
         icon: const Icon(Icons.delete_outline_rounded),
-        label: const Text("CLEAR"),
+        label: Text(s.btnClear),
       );
     }
     return SizedBox.shrink();

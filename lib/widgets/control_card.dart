@@ -55,9 +55,9 @@ class ControlCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
+                          fontSize: 13,
+                          fontWeight: .bold,
+                          letterSpacing: 1.0,
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
