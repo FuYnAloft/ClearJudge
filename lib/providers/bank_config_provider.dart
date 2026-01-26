@@ -5,7 +5,6 @@ import 'package:clear_judge/models/bank_defs.dart';
 import 'package:clear_judge/pages/run/providers/test_cases_provider.dart';
 import 'package:clear_judge/services/bank_service.dart';
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
 
 class BankConfigProvider extends ChangeNotifier with ConfigPersistenceMixin {
   List<BankConfig> _configs = [];
@@ -37,12 +36,17 @@ class BankConfigProvider extends ChangeNotifier with ConfigPersistenceMixin {
   void loadDefaultConfig(bool isError) {
     _configs = [
       BankConfig(
-        id: const Uuid().v4(),
-        name: 'Public Bank (Demo)',
-        url: 'http://10.129.241.144:1234',
+        id: 'fuyn_prod_domain',
+        name: '测试题库（域名访问）',
+        url: 'http://fuyn.zhengmao.ltd/bank',
       ),
       BankConfig(
-        id: const Uuid().v4(),
+        id: 'fuyn_prod_ip',
+        name: '测试题库（IP 访问）',
+        url: 'http://10.129.241.144/bank',
+      ),
+      BankConfig(
+        id: 'local_dev',
         name: 'Local Server (Dev)',
         url: 'http://127.0.0.1:8000',
       ),
