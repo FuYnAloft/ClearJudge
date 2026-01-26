@@ -1,4 +1,4 @@
-﻿import 'package:clear_judge/providers/theme_mode_controller.dart';
+﻿import 'package:clear_judge/providers/theme_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,8 +7,8 @@ class ThemeModeToggleButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = context.read<ThemeModeController>();
-    final mode = context.select<ThemeModeController, ThemeMode>((c) => c.mode);
+    final controller = context.read<ThemeController>();
+    final mode = context.select<ThemeController, ThemeMode>((c) => c.mode);
 
     final (icon, tooltip) = switch (mode) {
       ThemeMode.system => (Icons.brightness_auto, 'System theme'),

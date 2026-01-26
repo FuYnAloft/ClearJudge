@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:bot_toast/bot_toast.dart';
-import 'package:clear_judge/providers/theme_mode_controller.dart';
+import 'package:clear_judge/providers/theme_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -84,6 +84,9 @@ void main() async {
   // 初始化 JobManager （全局单例）
   final jobManager = JobManager();
 
+  final themeController = ThemeController()
+    ..load(); // 预加载主题，避免闪烁（如果被请求时再创建，则会闪烁）
+
   runApp(
     MultiProvider(
       providers: [
@@ -111,7 +114,7 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => JudgeExecutionProvider(jobManager),
         ),
-        ChangeNotifierProvider(create: (_) => ThemeModeController(.light)),
+        ChangeNotifierProvider.value(value: themeController),
         ChangeNotifierProvider(
           create: (_) => BankConfigProvider()..loadFromFile(),
         ),
@@ -126,7 +129,9 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final seedColor = Colors.purple;
+    final p = context.watch<ThemeController>();
+    final seedColor = p.seedColor;
+    final mode = p.mode;
 
     final ColorScheme lightColorScheme = ColorScheme.fromSeed(
       seedColor: seedColor,
@@ -138,45 +143,42 @@ class MyApp extends StatelessWidget {
     );
 
     final botToastBuilder = BotToastInit();
-    return Selector<ThemeModeController, ThemeMode>(
-      selector: (_, p) => p.mode,
-      builder: (_, mode, _) => MaterialApp(
-        navigatorKey: navigatorKey,
-        localizationsDelegates: [
-          S.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: S.delegate.supportedLocales,
+    return MaterialApp(
+      navigatorKey: navigatorKey,
+      localizationsDelegates: [
+        S.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: S.delegate.supportedLocales,
 
-        debugShowCheckedModeBanner: false,
-        // debugShowMaterialGrid: true,
-        title: 'Clear Judge App',
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: lightColorScheme,
-          scaffoldBackgroundColor: lightColorScheme.surfaceContainerLowest,
-          extensions: const [JudgeResultColors()],
-        ),
-        darkTheme: ThemeData(
-          useMaterial3: true,
-          colorScheme: darkColorScheme,
-          scaffoldBackgroundColor: darkColorScheme.surfaceContainerLowest,
-          extensions: const [JudgeResultColors()],
-        ),
-        themeMode: mode,
-        // 核心架构：使用 builder 在 Navigator 外层包裹 Shell
-        builder: (context, child) {
-          child = botToastBuilder(context, child);
-          child = AppShell(navigator: child);
-          child = _globalEscapeHotkeyWrap(child);
-          return child;
-        },
-        navigatorObservers: [BotToastNavigatorObserver()],
-        // 这里的 home 实际上是 Navigator 栈底的页面
-        home: const MainScaffold(),
+      debugShowCheckedModeBanner: false,
+      // debugShowMaterialGrid: true,
+      title: 'Clear Judge App',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: lightColorScheme,
+        scaffoldBackgroundColor: lightColorScheme.surfaceContainerLowest,
+        extensions: const [JudgeResultColors()],
       ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: darkColorScheme,
+        scaffoldBackgroundColor: darkColorScheme.surfaceContainerLowest,
+        extensions: const [JudgeResultColors()],
+      ),
+      themeMode: mode,
+      // 核心架构：使用 builder 在 Navigator 外层包裹 Shell
+      builder: (context, child) {
+        child = botToastBuilder(context, child);
+        child = AppShell(navigator: child);
+        child = _globalEscapeHotkeyWrap(child);
+        return child;
+      },
+      navigatorObservers: [BotToastNavigatorObserver()],
+      // 这里的 home 实际上是 Navigator 栈底的页面
+      home: const MainScaffold(),
     );
   }
 }

@@ -1,8 +1,10 @@
 ﻿import 'package:clear_judge/mixins/config_persistence_mixin.dart';
 import 'package:clear_judge/providers/bank_config_provider.dart';
 import 'package:clear_judge/providers/runner_profile_provider.dart';
+import 'package:clear_judge/providers/theme_controller.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import 'package:open_dir/open_dir.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +16,7 @@ class SettingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final runnerProvider = context.read<RunnerProfileProvider>();
     final bankProvider = context.read<BankConfigProvider>();
+    final themeController = context.read<ThemeController>();
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -24,10 +27,28 @@ class SettingPage extends StatelessWidget {
           spacing: 12,
           children: [
             Text('设置页还没做好，暂时需要手改配置文件', style: textTheme.titleLarge),
+            const SizedBox(height: 12),
             Text('题库配置', style: textTheme.titleMedium),
             _configActions(runnerProvider),
             Text('运行器配置', style: textTheme.titleMedium),
             _configActions(bankProvider),
+            const SizedBox(height: 12),
+            Text('主题色', style: textTheme.titleMedium),
+            FractionallySizedBox(
+              widthFactor: 0.7,
+              child: SizedBox(
+                height: 36,
+                child: ColorPickerSlider(
+                  .hue,
+                  .fromColor(themeController.seedColor),
+                  (HSVColor color) =>
+                      themeController.setSeedColor(color.toColor()),
+                  displayThumbColor: true,
+                  fullThumbColor: true,
+                ),
+              ),
+            ),
+            Text('', style: textTheme.titleLarge),
           ],
         ),
       ),
