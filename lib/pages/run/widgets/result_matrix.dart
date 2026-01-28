@@ -39,19 +39,17 @@ class ResultMatrixSliver extends StatelessWidget {
               timeUsed: item.timeUsed,
               memoryUsedBytes: item.memoryUsedBytes,
               errorMessage: item.errorMessage,
-              onTap: (item.diff != null || item.errorMessage != null)
-                  ? () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => DiffPage(
-                            testCase: item.testCase,
-                            diffResult: item.diff,
-                            errorMessage: item.errorMessage,
-                          ),
-                        ),
-                      );
-                    }
-                  : null,
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) => DiffPage(
+                      testCase: item.testCase,
+                      diffResult: item.diff,
+                      errorMessage: item.errorMessage,
+                    ),
+                  ),
+                );
+              },
             );
           }, childCount: items.length),
         );
