@@ -8,7 +8,7 @@
   "tipCasesSelect": "选择测试用例文件",
   "tipCasesPaste": "从剪贴板粘贴（文件或 zip）",
   "tipClearAll": "清空全部",
-  "labelCasesPaired": "{count} 对已就绪",
+  "labelCasesPaired": "对已就绪",
   "@labelCasesPaired": {
     "placeholders": {
       "count": {
@@ -81,5 +81,6 @@
   },
   "btnRunJudge": "开始评测",
   "btnStopJudge": "停止评测",
-  "btnClear": "清空"
+  "btnClear": "清空",
+  "devBankPageNotImpl": "题库页面还没有做完\n可以先用运行页的“从题库导入”功能"
 }

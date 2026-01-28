@@ -375,6 +375,16 @@ class S {
   String get btnClear {
     return Intl.message('CLEAR', name: 'btnClear', desc: '', args: []);
   }
+
+  /// `The question bank page is not finished yet\nYou can use the "Import from Bank" function on the running page first`
+  String get devBankPageNotImpl {
+    return Intl.message(
+      'The question bank page is not finished yet\nYou can use the "Import from Bank" function on the running page first',
+      name: 'devBankPageNotImpl',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

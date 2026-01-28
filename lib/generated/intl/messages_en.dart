@@ -46,6 +46,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardCasesTitle": MessageLookupByLibrary.simpleMessage("Test Data"),
     "cardRunnerTitle": MessageLookupByLibrary.simpleMessage("Runner Config"),
     "cardSourceTitle": MessageLookupByLibrary.simpleMessage("Source Code"),
+    "devBankPageNotImpl": MessageLookupByLibrary.simpleMessage(
+      "The question bank page is not finished yet\nYou can use the \"Import from Bank\" function on the running page first",
+    ),
     "labelCasesAddCenter": MessageLookupByLibrary.simpleMessage(
       "Click / Drop / Paste to add test cases",
     ),

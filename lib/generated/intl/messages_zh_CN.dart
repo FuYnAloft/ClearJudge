@@ -20,7 +20,7 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'zh_CN';
 
-  static String m0(count) => "${count} 对已就绪";
+  static String m0(count) => "对已就绪";
 
   static String m1(count) => "${count} 个未知文件";
 
@@ -41,6 +41,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "cardCasesTitle": MessageLookupByLibrary.simpleMessage("测试数据"),
     "cardRunnerTitle": MessageLookupByLibrary.simpleMessage("运行器配置"),
     "cardSourceTitle": MessageLookupByLibrary.simpleMessage("源代码"),
+    "devBankPageNotImpl": MessageLookupByLibrary.simpleMessage(
+      "题库页面还没有做完\n可以先用运行页的“从题库导入”功能",
+    ),
     "labelCasesAddCenter": MessageLookupByLibrary.simpleMessage(
       "点击 / 拖拽 / 粘贴以添加测试用例",
     ),
