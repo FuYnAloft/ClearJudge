@@ -3,7 +3,7 @@ description: "A code judger which outputs clear results. An alternative to openj
 
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 0.0.1+1
+version: 0.1.0
 
 environment:
   sdk: ^3.10.1
@@ -92,7 +92,7 @@ msix_config:
   publisher_display_name: FuYn
   identity_name: FuYn.ClearJudge
   publisher: CN=8E582795-6D74-4C03-A74B-9D3F3BF602E8
-  msix_version: 0.0.1.0
+  msix_version: 0.1.0.0
   logo_path: assets/images/icon-cornered.png
   capabilities: internetClient
   store: true
