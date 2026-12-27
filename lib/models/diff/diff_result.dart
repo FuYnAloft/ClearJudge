@@ -1,11 +1,14 @@
 ﻿import 'dart:math';
 
+import 'package:collection/collection.dart';
 import 'package:more/diff.dart';
 
 import 'diff_reject.dart';
 import 'diff_line.dart';
 
 class DiffResult {
+  static const _linesEquality = ListEquality<String>();
+
   final List<String> expectedLines;
   final List<String> actualLines;
   final String? originalExpected;
@@ -42,7 +45,8 @@ class DiffResult {
     // 检查是否超出最大行数
     if (maxLines > 0 &&
         (expectedLines.length > maxLines || actualLines.length > maxLines)) {
-      final isSame = expectedLines == actualLines;
+      // List 的 == 比较的是引用，这里要逐行比较内容
+      final isSame = _linesEquality.equals(expectedLines, actualLines);
       return DiffResult.reject(
         DiffRejectMessage(
           .tooLarge,
@@ -96,12 +100,9 @@ class DiffResult {
     if (isRejected) {
       return rejectMessage!.rejectButSame;
     }
-    // Defensive check
-    if (_matcher == null) {
-      return true;
-    }
-    return expectedLines.length == actualLines.length &&
-        _matcher.quickRatio == 1.0;
+    // 必须逐行按顺序比较。SequenceMatcher.quickRatio 只是相似度的上界，
+    // 它把两边当作多重集合求交集，行的顺序不同也会得到 1.0。
+    return _linesEquality.equals(expectedLines, actualLines);
   }
 
   List<DiffLine> get fullDiffs => _fullDiffs ??= _getLineDiffs();
