@@ -5,6 +5,7 @@ import 'package:clear_judge/models/judge_status.dart';
 import 'package:clear_judge/models/run_result.dart';
 import 'package:clear_judge/models/run_status.dart';
 import 'package:clear_judge/utils/text_file_utils.dart';
+import 'package:collection/collection.dart';
 
 class JudgerService {
   /// 核心评测方法
@@ -28,7 +29,8 @@ class JudgerService {
     String? actualOutput = tryDecode(actualBytes, encodings: const []);
 
     if (expectedOutput == null || actualOutput == null) {
-      if (expectedBytes == actualBytes) {
+      // Uint8List 的 == 比较的是引用，这里要逐字节比较内容
+      if (const ListEquality<int>().equals(expectedBytes, actualBytes)) {
         return JudgeResult(
           status: .accepted,
           diff: .reject(.binary(rejectButSame: true)),
