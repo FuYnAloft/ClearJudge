@@ -166,27 +166,42 @@ Future<void> killProcessTree(Process process) async {
       process.kill(ProcessSignal.sigkill);
     }
   } else {
-    // 在 Linux/macOS 上，发送 SIGKILL 到进程组
-    // 使用负数 PID 来终止整个进程组
-    try {
-      final result = await Process.run(
-        'kill',
-        ['-9', '-$pid'], // 负号表示进程组
-        runInShell: false,
-      );
-      if (result.exitCode == 0) {
-        Log.d('Killed process group with PID: $pid');
-      } else {
-        Log.w('Failed to kill process group with PID: $pid');
-        // 尝试普通的 kill
-        process.kill(ProcessSignal.sigkill);
-      }
-    } catch (e) {
-      Log.e('Error using kill for process with PID: $pid: $e');
-      // 如果失败，尝试使用普通的 kill
-      process.kill(ProcessSignal.sigkill);
+    // Linux/macOS：Process.start 不会给子进程新建进程组，子进程和本应用同组，
+    // 所以不能用 `kill -9 -$pid` 按进程组杀（实测它返回 0 但谁也没杀掉）。
+    // 这里先暂停主进程防止它继续派生，再找出所有后代进程逐个 SIGKILL。
+    process.kill(ProcessSignal.sigstop);
+    final descendants = await _collectDescendantPids(pid);
+    for (final childPid in descendants.reversed) {
+      Process.killPid(childPid, ProcessSignal.sigkill);
     }
+    process.kill(ProcessSignal.sigkill);
+    Log.d('Killed process $pid and ${descendants.length} descendant(s)');
   }
+}
+
+/// 用 `pgrep -P` 逐层找出 [rootPid] 的所有后代进程（不含自身），仅用于 Linux/macOS
+Future<List<int>> _collectDescendantPids(int rootPid) async {
+  final result = <int>[];
+  var frontier = [rootPid];
+  try {
+    while (frontier.isNotEmpty) {
+      final next = <int>[];
+      for (final parent in frontier) {
+        // 没有子进程时 pgrep 退出码为 1、输出为空
+        final res = await Process.run('pgrep', ['-P', '$parent']);
+        for (final line in (res.stdout as String).split('\n')) {
+          final child = int.tryParse(line.trim());
+          if (child != null) next.add(child);
+        }
+      }
+      result.addAll(next);
+      frontier = next;
+    }
+  } catch (e) {
+    // 没有 pgrep 时退化为只杀主进程
+    Log.w('Failed to list descendants of PID $rootPid: $e');
+  }
+  return result;
 }
 
 /// 本地执行器
